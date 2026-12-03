@@ -1,6 +1,11 @@
 import type { Employee } from "@monorise-team/sdk";
 import { describe, expect, it } from "vitest";
-import { employeeAccountAction, hasActiveAccount, namesByAccount } from "../src/lib/employees";
+import {
+  employeeAccountAction,
+  hasActiveAccount,
+  namesByAccount,
+  shouldSuggestDeactivation,
+} from "../src/lib/employees";
 
 const employee = (overrides: Partial<Employee>): Employee => ({
   id: "01936f4e-9b2c-7d4e-8f5a-000000000001",
@@ -51,5 +56,12 @@ describe("pracownicy w wyborach Portalu", () => {
     expect(employeeAccountAction(employee({ accountId: null, accountStatus: null }), current)).toBeNull();
     expect(employeeAccountAction(employee({ accountStatus: "INVITED" }), current)).toBeNull();
     expect(employeeAccountAction(employee({ status: "ANONYMIZED", accountStatus: "DEACTIVATED" }), current)).toBeNull();
+  });
+
+  it("podpowiada wyłączenie konta byłemu pracownikowi z działającym kontem (ADR-0106)", () => {
+    expect(shouldSuggestDeactivation(employee({ status: "FORMER", accountStatus: "ACTIVE" }))).toBe(true);
+    expect(shouldSuggestDeactivation(employee({ status: "FORMER", accountStatus: "DEACTIVATED" }))).toBe(false);
+    expect(shouldSuggestDeactivation(employee({ status: "ACTIVE", accountStatus: "ACTIVE" }))).toBe(false);
+    expect(shouldSuggestDeactivation(employee({ status: "FORMER", accountId: null, accountStatus: null }))).toBe(false);
   });
 });
