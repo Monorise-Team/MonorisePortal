@@ -22,6 +22,7 @@ import {
   AppWindow,
   Bell,
   Building2,
+  CalendarDays,
   LogOut,
   Network,
   Palette,
@@ -42,6 +43,7 @@ interface Section {
 
 const SECTIONS: readonly Section[] = [
   { href: "/", label: "Firma", icon: <Building2 size={16} />, shortcut: "g f" },
+  { href: "/settings/days-off", label: "Dni wolne", icon: <CalendarDays size={16} />, shortcut: "g k" },
   { href: "/employees", label: "Pracownicy", icon: <Users size={16} />, shortcut: "g p" },
   { href: "/structure", label: "Struktura", icon: <Network size={16} />, shortcut: "g s" },
   { href: "/roles", label: "Role", icon: <ShieldCheck size={16} />, shortcut: "g r" },
@@ -105,7 +107,8 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
 
   const visibleSections = useMemo(() => (canReadAudit ? [...SECTIONS, AUDIT_SECTION] : [...SECTIONS]), [canReadAudit]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) =>
+    href === "/" || href === "/settings" ? pathname === href : pathname.startsWith(href);
   const go = (href: string) => router.push(href);
   const navigate = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     // Zwykły link działa bez JavaScriptu; z JavaScriptem przejście bez przeładowania strony
@@ -138,6 +141,14 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
         id: "actions",
         label: "Działania",
         items: [
+          {
+            id: "day-off",
+            label: "Dodaj dzień wolny firmy…",
+            description: "Wyznacz dzień wolny w kalendarzu firmy",
+            icon: <CalendarDays size={16} />,
+            keywords: ["kalendarz", "święto", "sobota", "wolne"],
+            onSelect: () => go("/settings/days-off#dodaj-dzien-wolny"),
+          },
           {
             id: "invite",
             label: "Zaproś osobę…",

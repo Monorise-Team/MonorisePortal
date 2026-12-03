@@ -12,6 +12,8 @@ export const OK_MESSAGES: Record<string, string> = {
   "domain-verified": "Domena zweryfikowana.",
   "domain-primary-changed": "Domena główna zmieniona.",
   "domain-deleted": "Domena usunięta.",
+  "day-off-created": "Dzień wolny firmy dodany.",
+  "day-off-deleted": "Dzień wolny firmy usunięty.",
   "owner-transferred": "Właściciel firmy zmieniony.",
   "unit-created": "Jednostka dodana.",
   "unit-updated": "Nazwa zmieniona.",
@@ -54,6 +56,7 @@ export const messageFor = (map: Record<string, string>, key: string | undefined)
   key ? (map[key] ?? map.INTERNAL ?? key) : undefined;
 
 const FIELD_LABELS: Record<string, string> = {
+  date: "Data",
   name: "Nazwa firmy",
   timeZone: "Strefa czasowa",
   defaultWorkSchedule: "Domyślny wymiar pracy",

@@ -40,6 +40,8 @@ const fakeCore = {
   verifyOrganizationDomain: vi.fn(),
   setPrimaryOrganizationDomain: vi.fn(),
   deleteOrganizationDomain: vi.fn(),
+  createOrganizationDayOff: vi.fn(),
+  deleteOrganizationDayOff: vi.fn(),
   transferOrganizationOwner: vi.fn(),
   createUnit: vi.fn(),
   updateUnit: vi.fn(),
@@ -92,6 +94,8 @@ import {
   POST as updateNotificationPreferencePost,
   PUT as updateNotificationPreferencePut,
 } from "@/app/api/notifications/[category]/route";
+import { POST as deleteDayOffPost } from "@/app/api/organization/days-off/[dayOffId]/delete/route";
+import { POST as createDayOffPost } from "@/app/api/organization/days-off/route";
 import { POST as deleteDomainPost } from "@/app/api/organization/domains/[domainId]/delete/route";
 import { POST as setPrimaryDomainPost } from "@/app/api/organization/domains/[domainId]/primary/route";
 import { POST as verifyDomainPost } from "@/app/api/organization/domains/[domainId]/verify/route";
@@ -1370,6 +1374,111 @@ describe("trasy formularzy Portalu", () => {
           details: [],
         },
       });
+    });
+  });
+
+  describe("POST /api/organization/days-off", () => {
+    it("dodaje dzień wolny firmy z Idempotency-Key i wraca na wybrany rok", async () => {
+      const res = await createDayOffPost(
+        post(
+          "/api/organization/days-off?year=2026",
+          formOf({ date: "2026-08-14", name: "Dzień wolny za 15 sierpnia", idempotencyKey: UUID_1 }),
+        ),
+      );
+      expect(fakeCore.createOrganizationDayOff).toHaveBeenCalledWith({
+        body: { date: "2026-08-14", name: "Dzień wolny za 15 sierpnia" },
+        headers: { "Idempotency-Key": UUID_1 },
+      });
+      expectRedirect(res, "/settings/days-off", { year: "2026", ok: "day-off-created" });
+    });
+
+    it("bez sesji przekierowuje na logowanie i odrzuca błędne pola bez pytania Core", async () => {
+      authState.unauthenticated = true;
+      const unauth = await createDayOffPost(
+        post("/api/organization/days-off?year=2026", formOf({ date: "2026-08-14", name: "Wolny piątek" })),
+      );
+      expectRedirect(unauth, "/api/auth/sign-in", { returnTo: "/settings/days-off?year=2026" });
+
+      authState.unauthenticated = false;
+      const badDate = await createDayOffPost(
+        post("/api/organization/days-off?year=2026", formOf({ date: "2026-02-30", name: "Wolny piątek" })),
+      );
+      expectRedirect(
+        badDate,
+        "/settings/days-off",
+        { year: "2026", error: "VALIDATION_FAILED" },
+        "Podaj prawidłową datę w formacie RRRR-MM-DD.",
+      );
+
+      const emptyName = await createDayOffPost(
+        post("/api/organization/days-off", formOf({ date: "2026-08-14", name: "   " })),
+      );
+      expectRedirect(emptyName, "/settings/days-off", { error: "VALIDATION_FAILED" });
+      expect(fakeCore.createOrganizationDayOff).not.toHaveBeenCalled();
+    });
+
+    it("mapuje błędy Core 409, 422 i 403 na przekierowanie z komunikatem z Core", async () => {
+      const conflictMsg = "Dzień wolny firmy dla tej daty już istnieje";
+      fakeCore.createOrganizationDayOff.mockRejectedValueOnce(coreError("CONFLICT", conflictMsg, 409));
+      const conflict = await createDayOffPost(
+        post("/api/organization/days-off?year=2026", formOf({ date: "2026-08-14", name: "Wolny piątek" })),
+      );
+      expectRedirect(conflict, "/settings/days-off", { year: "2026", error: "CONFLICT" }, conflictMsg);
+
+      const deniedMsg = "Brak uprawnień do zarządzania firmą";
+      fakeCore.createOrganizationDayOff.mockRejectedValueOnce(coreError("PERMISSION_DENIED", deniedMsg, 403));
+      const denied = await createDayOffPost(
+        post("/api/organization/days-off?year=2026", formOf({ date: "2026-08-14", name: "Wolny piątek" })),
+      );
+      expectRedirect(denied, "/settings/days-off", { year: "2026", error: "PERMISSION_DENIED" }, deniedMsg);
+
+      const validationMsg = "Nazwa musi mieć co najmniej 2 znaki";
+      fakeCore.createOrganizationDayOff.mockRejectedValueOnce(coreError("VALIDATION_FAILED", validationMsg, 422));
+      const invalid = await createDayOffPost(
+        post("/api/organization/days-off?year=2026", formOf({ date: "2026-08-14", name: "A" })),
+      );
+      expectRedirect(invalid, "/settings/days-off", { year: "2026", error: "VALIDATION_FAILED" }, validationMsg);
+    });
+  });
+
+  describe("POST /api/organization/days-off/[dayOffId]/delete", () => {
+    it("usuwa dzień wolny firmy i wraca z zachowaniem roku", async () => {
+      const res = await deleteDayOffPost(post(`/api/organization/days-off/${UUID_1}/delete?year=2026`), {
+        params: Promise.resolve({ dayOffId: UUID_1 }),
+      });
+      expect(fakeCore.deleteOrganizationDayOff).toHaveBeenCalledWith({ path: { dayOffId: UUID_1 } });
+      expectRedirect(res, "/settings/days-off", { year: "2026", ok: "day-off-deleted" });
+    });
+
+    it("bez sesji przekierowuje na logowanie i odrzuca złe dayOffId bez pytania Core", async () => {
+      authState.unauthenticated = true;
+      const unauth = await deleteDayOffPost(post(`/api/organization/days-off/${UUID_1}/delete?year=2027`), {
+        params: Promise.resolve({ dayOffId: UUID_1 }),
+      });
+      expectRedirect(unauth, "/api/auth/sign-in", { returnTo: "/settings/days-off?year=2027" });
+
+      authState.unauthenticated = false;
+      const badId = await deleteDayOffPost(post("/api/organization/days-off/not-a-uuid/delete?year=2026"), {
+        params: Promise.resolve({ dayOffId: "not-a-uuid" }),
+      });
+      expectRedirect(badId, "/settings/days-off", { year: "2026", error: "VALIDATION_FAILED" });
+      expect(fakeCore.deleteOrganizationDayOff).not.toHaveBeenCalled();
+    });
+
+    it("mapuje błędy Core 404 i 403 oraz ignoruje niepoprawny parametr roku", async () => {
+      const notFoundMsg = "Nie znaleziono dnia wolnego firmy";
+      fakeCore.deleteOrganizationDayOff.mockRejectedValueOnce(coreError("NOT_FOUND", notFoundMsg, 404));
+      const notFound = await deleteDayOffPost(post(`/api/organization/days-off/${UUID_1}/delete?year=..%2Fevil`), {
+        params: Promise.resolve({ dayOffId: UUID_1 }),
+      });
+      expectRedirect(notFound, "/settings/days-off", { error: "NOT_FOUND" }, notFoundMsg);
+
+      const deniedMsg = "Brak uprawnień do zarządzania firmą";
+      fakeCore.deleteOrganizationDayOff.mockRejectedValueOnce(coreError("PERMISSION_DENIED", deniedMsg, 403));
+      const denied = await deleteDayOffPost(post(`/api/organization/days-off/${UUID_1}/delete?year=2026`), {
+        params: Promise.resolve({ dayOffId: UUID_1 }),
+      });
+      expectRedirect(denied, "/settings/days-off", { year: "2026", error: "PERMISSION_DENIED" }, deniedMsg);
     });
   });
 });
