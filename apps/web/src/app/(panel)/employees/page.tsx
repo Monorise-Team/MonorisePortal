@@ -2,7 +2,7 @@ import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, TextField } fro
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
-import { employeeAccountAction } from "@/lib/employees";
+import { employeeAccountAction, shouldSuggestDeactivation } from "@/lib/employees";
 import { invitationDeliveryView } from "@/lib/invitations";
 import { formatScheduleSummary, serializeWorkScheduleKey } from "@/lib/work-schedule";
 import { load, requirePageSession } from "@/server/page";
@@ -149,6 +149,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
                     {!employee.accountId && <Badge tone="warning">bez konta</Badge>}
                     {accountStatus && <Badge tone={accountStatus.tone}>{accountStatus.label}</Badge>}
                     {pendingEmployees.has(employee.id) && <Badge tone="accent">zaproszenie wysłane</Badge>}
+                    {shouldSuggestDeactivation(employee) && (
+                      <Badge tone="warning">zatrudnienie zakończone — wyłącz konto</Badge>
+                    )}
                     <Badge tone={status.tone}>{status.label}</Badge>
                   </div>
                   {/* Pracownik bez konta (np. dodany przez kadry): zaproszenie na jego adres */}

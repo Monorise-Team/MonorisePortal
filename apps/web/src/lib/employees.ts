@@ -39,3 +39,10 @@ export function employeeAccountAction(
   if (employee.accountStatus === "DEACTIVATED") return "reactivate";
   return null;
 }
+
+/**
+ * Podpowiedź dla Ownera i kadr (ADR-0106): zatrudnienie zakończyło się (np. koniec umowy w HiraHR), a konto
+ * logowania dalej działa. Core celowo nie wyłącza konta sam; decyzja zostaje w Portalu.
+ */
+export const shouldSuggestDeactivation = (employee: Employee): boolean =>
+  employee.status === "FORMER" && employee.accountStatus === "ACTIVE" && employee.accountId !== null;
