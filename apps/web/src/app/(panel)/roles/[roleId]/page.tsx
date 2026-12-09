@@ -4,7 +4,8 @@ import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { hasActiveAccount, namesByAccount } from "@/lib/employees";
 import { productLabel } from "@/lib/products";
-import { roleArea } from "@/lib/roles";
+import { assignmentResourceUrl, assignmentScopeText, assignmentValidity, roleArea } from "@/lib/roles";
+import { config } from "@/server/config";
 import { load, requirePageSession } from "@/server/page";
 
 interface Props {
@@ -130,28 +131,38 @@ export default async function RolePage({ params, searchParams }: Props) {
               <p className="text-sm text-text-tertiary">Nikt nie ma jeszcze tej roli.</p>
             ) : (
               <ul className="mb-4 divide-y divide-border-primary">
-                {assignments.data.items.map((assignment) => (
-                  <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
-                    <div>
-                      <p className="text-text-primary">
-                        {people.get(assignment.accountId) ?? "Konto spoza listy pracowników"}
-                      </p>
-                      <p className="text-text-tertiary">
-                        {assignment.scopeType === "ORGANIZATION"
-                          ? "w całej firmie"
-                          : assignment.scopeType === "UNIT"
-                            ? `w jednostce: ${unitNames.get(assignment.scopeId ?? "") ?? "nieznana"}`
-                            : "dla jednego zasobu"}
-                      </p>
-                    </div>
-                    <form method="post" action={`/api/role-assignments/${assignment.id}/remove`}>
-                      <input type="hidden" name="roleId" value={role.data.id} />
-                      <Button type="submit" variant="ghost">
-                        Odbierz
-                      </Button>
-                    </form>
-                  </li>
-                ))}
+                {assignments.data.items.map((assignment) => {
+                  const validity = assignmentValidity(assignment);
+                  const resourceUrl = assignmentResourceUrl(assignment, role.data, config.productAppUrls);
+                  return (
+                    <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+                      <div>
+                        <p className="text-text-primary">
+                          {people.get(assignment.accountId) ?? "Konto spoza listy pracowników"}
+                        </p>
+                        <p className="text-text-tertiary">
+                          {[assignmentScopeText(assignment, role.data, unitNames, productLabel), validity?.text]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          {resourceUrl && (
+                            <>
+                              {" · "}
+                              <a href={resourceUrl} className="text-text-secondary hover:underline">
+                                Otwórz w {productLabel(role.data.product ?? "")}
+                              </a>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <form method="post" action={`/api/role-assignments/${assignment.id}/remove`}>
+                        <input type="hidden" name="roleId" value={role.data.id} />
+                        <Button type="submit" variant="ghost">
+                          Odbierz
+                        </Button>
+                      </form>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {!role.data.archivedAt && assignable.length > 0 && (
