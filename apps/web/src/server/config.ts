@@ -20,6 +20,10 @@ export const config = {
   get appUrl() {
     return process.env.PORTAL_APP_URL ?? "http://portal.localhost:3400";
   },
+  /** Adresy aplikacji produktów, do których Portal prowadzi (np. projekt udostępniony gościowi w KivoTasks). */
+  get productAppUrls(): Readonly<Record<string, string>> {
+    return { kivotasks: process.env.KIVOTASKS_APP_URL ?? "http://kivotasks.localhost:3500" };
+  },
   get oauthClientId() {
     return process.env.PORTAL_OAUTH_CLIENT_ID ?? "monorise-portal";
   },

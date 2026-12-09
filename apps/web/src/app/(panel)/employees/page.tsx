@@ -1,10 +1,23 @@
+import { paginate, type RoleAssignment } from "@monorise-team/sdk";
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
 import { employeeAccountAction, shouldSuggestDeactivation } from "@/lib/employees";
 import { invitationDeliveryView } from "@/lib/invitations";
+import { productLabel } from "@/lib/products";
+import {
+  assignmentResourceUrl,
+  assignmentScopeText,
+  assignmentTitle,
+  assignmentValidity,
+  holdsPermission,
+  ROLES_ASSIGN_PERMISSION,
+  ROLES_MANAGE_PERMISSION,
+  sortAssignmentsForPerson,
+} from "@/lib/roles";
 import { formatScheduleSummary, serializeWorkScheduleKey } from "@/lib/work-schedule";
+import { config } from "@/server/config";
 import { load, requirePageSession } from "@/server/page";
 
 interface Props {
@@ -23,17 +36,27 @@ const ACCOUNT_STATUS: Record<string, { label: string; tone: "warning" | "danger"
 
 const dateFormat = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeZone: "Europe/Warsaw" });
 
+async function collect<T>(items: AsyncIterable<T>): Promise<T[]> {
+  const all: T[] = [];
+  for await (const item of items) all.push(item);
+  return all;
+}
+
 /**
  * Pracownicy: lista, edycja danych, wyłączanie i włączanie kont, oczekujące zaproszenia
- * (ponowne wysłanie, cofnięcie) i zapraszanie nowych osób.
+ * (ponowne wysłanie, cofnięcie), zapraszanie nowych osób oraz role i dostęp każdej osoby
+ * (także dostęp gościa do jednego projektu w produkcie, ADR-0109).
  */
 export default async function EmployeesPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
   const { core, session } = await requirePageSession();
-  const [employees, invitations, me] = await Promise.all([
+  const [employees, invitations, me, assignments, roles, units] = await Promise.all([
     load(() => core.listEmployees({ query: { limit: 100 } })),
     load(() => core.listInvitations({ query: { status: "PENDING", limit: 100 } })),
     load(() => core.getMe()),
+    load(() => collect(paginate(core.listRoleAssignments, { query: { limit: 100 } }))),
+    load(() => collect(paginate(core.listRoles, { query: { includeTemplates: true, limit: 100 } }))),
+    load(() => collect(paginate(core.listUnits, { query: { limit: 100 } }))),
   ]);
 
   const canManageEmployees = invitations.ok;
@@ -43,6 +66,26 @@ export default async function EmployeesPage({ searchParams }: Props) {
   const currentPerson = me.ok
     ? { accountId: me.data.account.id, employeeId: me.data.employee.id }
     : { accountId: session.context.accountId, employeeId: session.context.employeeId };
+
+  // Core pokazuje przypisania wszystkich osób tylko Ownerowi i osobom z `core.roles.assign` albo `core.roles.manage`
+  const isOwner = me.ok && me.data.account.isOwner;
+  const allAssignments = assignments.ok ? assignments.data : [];
+  const allRoles = roles.ok ? roles.data : [];
+  const canAssignRoles =
+    isOwner || holdsPermission(allAssignments, allRoles, currentPerson.accountId, ROLES_ASSIGN_PERMISSION);
+  const canViewRoles =
+    assignments.ok &&
+    roles.ok &&
+    (canAssignRoles || holdsPermission(allAssignments, allRoles, currentPerson.accountId, ROLES_MANAGE_PERMISSION));
+  const rolesById = new Map(allRoles.map((role) => [role.id, role]));
+  const roleNames = new Map(allRoles.map((role) => [role.id, role.name]));
+  const unitNames = new Map((units.ok ? units.data : []).map((unit) => [unit.id, unit.name]));
+  const assignmentsByAccount = new Map<string, RoleAssignment[]>();
+  for (const assignment of allAssignments) {
+    const list = assignmentsByAccount.get(assignment.accountId) ?? [];
+    list.push(assignment);
+    assignmentsByAccount.set(assignment.accountId, list);
+  }
 
   return (
     <>
@@ -130,6 +173,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
               const accountStatus = employee.accountStatus ? ACCOUNT_STATUS[employee.accountStatus] : undefined;
               const accountAction = canManageEmployees ? employeeAccountAction(employee, currentPerson) : null;
               const editKey = `${employee.firstName}|${employee.lastName}|${employee.jobTitle ?? ""}|${employee.workEmail ?? ""}|${serializeWorkScheduleKey(employee.workSchedule)}|${companyDefaultKey}`;
+              const personAssignments = employee.accountId
+                ? sortAssignmentsForPerson(assignmentsByAccount.get(employee.accountId) ?? [], roleNames)
+                : [];
               return (
                 <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="text-sm">
@@ -172,6 +218,73 @@ export default async function EmployeesPage({ searchParams }: Props) {
                         Zaproś
                       </Button>
                     </form>
+                  )}
+                  {canViewRoles && employee.accountId && (
+                    <details className="w-full pt-1">
+                      <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-text-secondary hover:text-text-primary">
+                        Role i dostęp ({personAssignments.length})
+                        <span className="sr-only">
+                          : {employee.firstName} {employee.lastName}
+                        </span>
+                      </summary>
+                      {isOwner && employee.accountId === currentPerson.accountId ? (
+                        <p className="mt-2 text-xs text-text-secondary">
+                          Jesteś właścicielem firmy, więc masz wszystkie uprawnienia także bez ról.
+                        </p>
+                      ) : (
+                        personAssignments.length === 0 && (
+                          <p className="mt-2 text-xs text-text-tertiary">Ta osoba nie ma żadnej roli.</p>
+                        )
+                      )}
+                      {personAssignments.length > 0 && (
+                        <ul className="mt-2 divide-y divide-border-primary rounded-control border border-border-primary">
+                          {personAssignments.map((assignment) => {
+                            const role = rolesById.get(assignment.roleId);
+                            const validity = assignmentValidity(assignment);
+                            const resourceUrl = assignmentResourceUrl(assignment, role, config.productAppUrls);
+                            return (
+                              <li
+                                key={assignment.id}
+                                className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm"
+                              >
+                                <div>
+                                  <p className="flex flex-wrap items-center gap-2 text-text-primary">
+                                    {assignmentTitle(assignment, role, productLabel)}
+                                    {validity?.expired && <Badge tone="neutral">wygasło</Badge>}
+                                  </p>
+                                  <p className="text-xs text-text-tertiary">
+                                    {[assignmentScopeText(assignment, role, unitNames, productLabel), validity?.text]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                    {resourceUrl && role?.product && (
+                                      <>
+                                        {" · "}
+                                        <a href={resourceUrl} className="text-text-secondary hover:underline">
+                                          Otwórz w {productLabel(role.product)}
+                                        </a>
+                                      </>
+                                    )}
+                                  </p>
+                                </div>
+                                {canAssignRoles && (
+                                  <form method="post" action={`/api/role-assignments/${assignment.id}/remove`}>
+                                    <input type="hidden" name="back" value="/employees" />
+                                    <Button type="submit" variant="ghost" size="sm">
+                                      Odbierz
+                                      <span className="sr-only">
+                                        {" "}
+                                        {assignmentTitle(assignment, role, productLabel)}: {employee.firstName}{" "}
+                                        {employee.lastName}
+                                      </span>
+                                    </Button>
+                                  </form>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </details>
                   )}
                   {canManageEmployees && employee.status !== "ANONYMIZED" && (
                     <details className="w-full pt-1">
