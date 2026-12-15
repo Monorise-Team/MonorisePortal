@@ -1,8 +1,8 @@
-import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Select } from "@monorise-team/ui";
+import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, ProductIcon, Select } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { hasActiveAccount, namesByAccount } from "@/lib/employees";
-import { productLabel } from "@/lib/products";
+import { isProductSlug, productLabel } from "@/lib/products";
 import { load, requirePageSession } from "@/server/page";
 
 interface Props {
@@ -51,14 +51,19 @@ export default async function AppsPage({ searchParams }: Props) {
               const status = ENTITLEMENT_STATUS[entitlement.status];
               return (
                 <li key={entitlement.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
-                  <div>
-                    <p className="text-text-primary">{productLabel(entitlement.product)}</p>
-                    <p className="text-text-tertiary">
-                      od {dateFormat.format(new Date(entitlement.startsAt))}
-                      {entitlement.endsAt
-                        ? ` do ${dateFormat.format(new Date(entitlement.endsAt))}`
-                        : " · bezterminowo"}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    {isProductSlug(entitlement.product) && (
+                      <ProductIcon product={entitlement.product} size={32} alt="" />
+                    )}
+                    <div>
+                      <p className="text-text-primary">{productLabel(entitlement.product)}</p>
+                      <p className="text-text-tertiary">
+                        od {dateFormat.format(new Date(entitlement.startsAt))}
+                        {entitlement.endsAt
+                          ? ` do ${dateFormat.format(new Date(entitlement.endsAt))}`
+                          : " · bezterminowo"}
+                      </p>
+                    </div>
                   </div>
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </li>

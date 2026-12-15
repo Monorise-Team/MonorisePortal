@@ -1,4 +1,4 @@
-import { appearanceInitScript } from "@monorise-team/ui";
+import { appearanceInitScript, MonoriseFavicon } from "@monorise-team/ui";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -14,6 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pl" className="dark" data-theme="mono" suppressHydrationWarning>
       <head>
+        <MonoriseFavicon mark="monorise-portal" />
         {/* Zapisany tryb, motyw i tło przed pierwszym malowaniem, bez mignięcia (jak w TimoTime) */}
         <script dangerouslySetInnerHTML={{ __html: appearanceInitScript }} />
       </head>
