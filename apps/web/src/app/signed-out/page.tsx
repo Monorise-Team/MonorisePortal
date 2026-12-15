@@ -1,4 +1,4 @@
-import { Button, Card } from "@monorise-team/ui";
+import { Button, Card, MonoriseMark } from "@monorise-team/ui";
 
 interface Props {
   searchParams: Promise<{ auth_error?: string }>;
@@ -16,6 +16,7 @@ export default async function SignedOutPage({ searchParams }: Props) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md items-center px-4">
       <Card className="flex w-full flex-col gap-4 p-6">
+        <MonoriseMark mark="monorise-portal" size={40} alt="" />
         <h1 className="text-lg font-semibold text-text-primary">Panel firmy Monorise</h1>
         <p className="text-sm text-text-secondary">
           {reason ? (REASONS[reason] ?? "Nie udało się zalogować. Spróbuj jeszcze raz.") : "Wylogowano."}
