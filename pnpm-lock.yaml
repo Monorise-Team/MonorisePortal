@@ -12,8 +12,8 @@ importers:
         specifier: ^21.2.4
         version: 21.2.4(conventional-commits-parser@7.1.4)(typescript@6.0.3)
       '@monorise-team/config':
-        specifier: 0.0.1-dev.47
-        version: 0.0.1-dev.47(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+        specifier: 0.0.1-dev.49
+        version: 0.0.1-dev.49(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(jiti@2.7.0)
@@ -36,14 +36,14 @@ importers:
   apps/web:
     dependencies:
       '@monorise-team/auth':
-        specifier: 0.0.1-dev.47
-        version: 0.0.1-dev.47(fastify@5.12.8)
+        specifier: 0.0.1-dev.49
+        version: 0.0.1-dev.49(fastify@5.12.8)
       '@monorise-team/sdk':
-        specifier: 0.0.1-dev.47
-        version: 0.0.1-dev.47
+        specifier: 0.0.1-dev.49
+        version: 0.0.1-dev.49
       '@monorise-team/ui':
-        specifier: 0.0.1-dev.47
-        version: 0.0.1-dev.47(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.0.1-dev.49
+        version: 0.0.1-dev.49(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       lucide-react:
         specifier: ^1.77.0
         version: 1.77.0(@types/react@19.3.0)(react@19.3.1)
@@ -64,8 +64,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@monorise-team/config':
-        specifier: 0.0.1-dev.47
-        version: 0.0.1-dev.47(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+        specifier: 0.0.1-dev.49
+        version: 0.0.1-dev.49(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -552,25 +552,25 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@monorise-team/auth@0.0.1-dev.47':
-    resolution: {integrity: sha512-TlkEs+htHtdiO/8IT8Vhw4za8j0LAgA0gUB3gGEWcr8K0Q5G8avGI3gjDx9V2IBrzgKI7UPCdtXFyEieo6wI/A==, tarball: https://npm.pkg.github.com/download/@monorise-team/auth/0.0.1-dev.47/6df85f2b3b797693e1d0ae061a74c236bd1123f6}
+  '@monorise-team/auth@0.0.1-dev.49':
+    resolution: {integrity: sha512-zTs10HMo5O9fbCyFz/1d11p+aKLyY0GB1/BkMu1V9l4+Y3bGr1h2TcOhW6XUSNl9EvzCU2YN6ODtWL0vSQg95w==, tarball: https://npm.pkg.github.com/download/@monorise-team/auth/0.0.1-dev.49/d3aee84f4b781c6262a670d1bd5c00ac07bb8eff}
     peerDependencies:
       fastify: ^5.0.0
 
-  '@monorise-team/config@0.0.1-dev.47':
-    resolution: {integrity: sha512-3kpW/DsOG+6h6gUb8bwHqdBg0TTnGNXd7rtUUeTadLGB3Gkn971HkBMTzjSwPSv592abZc0YdZ6tif695itpjQ==, tarball: https://npm.pkg.github.com/download/@monorise-team/config/0.0.1-dev.47/e0a1851e4c157a80fc21430f64c035512b96cd50}
+  '@monorise-team/config@0.0.1-dev.49':
+    resolution: {integrity: sha512-PRxGyxsO138ugVIeZiMFrmCDQ8SIdA6mJ4MZp04yl7TDe5C0ByKd8Bk4dkFG/3ssmW+vsLpap746b0UIeErhXQ==, tarball: https://npm.pkg.github.com/download/@monorise-team/config/0.0.1-dev.49/3c697568aeb5950e1f5d8b9b1afc469f6ca8e304}
     peerDependencies:
       eslint: ^10.0.0
       typescript: ^6.0.0
 
-  '@monorise-team/sdk@0.0.1-dev.47':
-    resolution: {integrity: sha512-08o7uKT4iQWAKlIoaDz6SfJnPA+F8RvHm4wOtKGpXi1ikrOZokBBLwLSe+HtNsIyekqmXuknHBlNC5x54IlUHQ==, tarball: https://npm.pkg.github.com/download/@monorise-team/sdk/0.0.1-dev.47/7d76e99cf7ada96c86df54e6bbe004d4a6e422ff}
+  '@monorise-team/sdk@0.0.1-dev.49':
+    resolution: {integrity: sha512-OtVMzNNG0TT2up/53Jv9QvFWeCAaN3+/83xaCmexAefmvBRQljlRdjjXxliaKZtaUFQCuYizd6dRW6if29QzXA==, tarball: https://npm.pkg.github.com/download/@monorise-team/sdk/0.0.1-dev.49/d7767f0a781914b31c4a5d7f483f87468cf4fa81}
 
-  '@monorise-team/tokens@0.0.1-dev.47':
-    resolution: {integrity: sha512-x/v08zidRLRDBC1zFl0JwWMexQ4LRKXZMrOqusEDwFjMmGPzHUzrusORswgqAvBuCBvbaoq2kWuSjKFaG3YvYg==, tarball: https://npm.pkg.github.com/download/@monorise-team/tokens/0.0.1-dev.47/5910ed23621c1b49f5793e855fa94012bf10902f}
+  '@monorise-team/tokens@0.0.1-dev.49':
+    resolution: {integrity: sha512-ag9ScLBwYbmPvFSKhK8mfhAYfQvlT+26zmsFszTXHYgXG2csbsyr6plSkqBXAThZDzBX6XqWUgehNOiL1PBbOQ==, tarball: https://npm.pkg.github.com/download/@monorise-team/tokens/0.0.1-dev.49/786e96fd86fb51dbefacb3665e4e7c3d2925bcfd}
 
-  '@monorise-team/ui@0.0.1-dev.47':
-    resolution: {integrity: sha512-P2x8JkpkM02HpzC93wE56nWdYGlylArS1lGb4dnWgjhqgBuzOdnFyFe5rDnuoGLYnifb9b0kSWwNzCIB+f2Qgg==, tarball: https://npm.pkg.github.com/download/@monorise-team/ui/0.0.1-dev.47/7a209c683effb8baed457ce9adc4f89913b544b2}
+  '@monorise-team/ui@0.0.1-dev.49':
+    resolution: {integrity: sha512-TQj3FgmNlpxHnk3vusic9e2Mv+Gc6akb8zSNj/pAz4Ia7ra3JWuZrYiQpD796IlGqDPZM2XNQjtz+9jEYa7uAQ==, tarball: https://npm.pkg.github.com/download/@monorise-team/ui/0.0.1-dev.49/ebeea5245136a2825164852c635d189ce679c0b4}
     peerDependencies:
       react: ^19.2.0
       react-dom: ^19.2.0
@@ -3237,14 +3237,14 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@monorise-team/auth@0.0.1-dev.47(fastify@5.12.8)':
+  '@monorise-team/auth@0.0.1-dev.49(fastify@5.12.8)':
     dependencies:
       fastify: 5.12.8
       fastify-plugin: 5.1.0
       jose: 6.2.18
       zod: 4.6.7
 
-  '@monorise-team/config@0.0.1-dev.47(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)':
+  '@monorise-team/config@0.0.1-dev.49(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)':
     dependencies:
       '@commitlint/config-conventional': 21.2.4
       '@eslint/js': 10.0.1(eslint@10.15.0(jiti@2.7.0))
@@ -3257,13 +3257,13 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@monorise-team/sdk@0.0.1-dev.47': {}
+  '@monorise-team/sdk@0.0.1-dev.49': {}
 
-  '@monorise-team/tokens@0.0.1-dev.47': {}
+  '@monorise-team/tokens@0.0.1-dev.49': {}
 
-  '@monorise-team/ui@0.0.1-dev.47(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@monorise-team/ui@0.0.1-dev.49(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
-      '@monorise-team/tokens': 0.0.1-dev.47
+      '@monorise-team/tokens': 0.0.1-dev.49
       clsx: 2.1.1
       lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
       radix-ui: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
