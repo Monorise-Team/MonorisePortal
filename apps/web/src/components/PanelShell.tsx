@@ -21,6 +21,7 @@ import {
 } from "@monorise-team/ui";
 import {
   AppWindow,
+  ArrowLeftRight,
   Bell,
   Building2,
   CalendarDays,
@@ -34,6 +35,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { switchAccountHref } from "@/lib/switch-account";
 
 interface Section {
   href: string;
@@ -188,6 +190,13 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
             onSelect: () => setHelpOpen(true),
           },
           {
+            id: "switch-account",
+            label: "Przełącz konto",
+            icon: <ArrowLeftRight size={16} />,
+            keywords: ["przelacz", "zmien", "konto", "inne konto", "switch", "account"],
+            onSelect: switchAccount,
+          },
+          {
             id: "sign-out",
             label: "Wyloguj",
             icon: <LogOut size={16} />,
@@ -216,6 +225,12 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
                 onClick={navigate(section.href)}
               />
             ))}
+            <SidebarItem
+              type="button"
+              icon={<ArrowLeftRight size={16} />}
+              label="Przełącz konto"
+              onClick={switchAccount}
+            />
             <form ref={signOutForm} method="post" action="/api/auth/sign-out">
               <SidebarItem type="submit" icon={<LogOut size={16} />} label="Wyloguj" />
             </form>
@@ -272,6 +287,11 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
       />
     </AppShell>
   );
+}
+
+/** Przekierowuje pełną nawigacją na wybór konta w Core z powrotem na bieżącą stronę. */
+function switchAccount() {
+  window.location.assign(switchAccountHref(window.location.pathname, window.location.search));
 }
 
 /** Firma i osoba na górze paska; po zwinięciu sam znak firmy z pełną nazwą dla czytników ekranu. */
