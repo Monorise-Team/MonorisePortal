@@ -3,7 +3,12 @@ import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, TextField } fro
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
-import { employeeAccountAction, shouldSuggestDeactivation } from "@/lib/employees";
+import {
+  canResetEmployeeMfa,
+  employeeAccountAction,
+  employeeMfaView,
+  shouldSuggestDeactivation,
+} from "@/lib/employees";
 import { invitationDeliveryView } from "@/lib/invitations";
 import { productLabel } from "@/lib/products";
 import {
@@ -43,7 +48,7 @@ async function collect<T>(items: AsyncIterable<T>): Promise<T[]> {
 }
 
 /**
- * Pracownicy: lista, edycja danych, wyłączanie i włączanie kont, oczekujące zaproszenia
+ * Pracownicy: lista, edycja danych, wyłączanie i włączanie kont, stan i reset MFA (ADR-0117), oczekujące zaproszenia
  * (ponowne wysłanie, cofnięcie), zapraszanie nowych osób oraz role i dostęp każdej osoby
  * (także dostęp gościa do jednego projektu w produkcie, ADR-0109).
  */
@@ -172,6 +177,8 @@ export default async function EmployeesPage({ searchParams }: Props) {
               const status = EMPLOYEE_STATUS[employee.status] ?? { label: employee.status, tone: "neutral" as const };
               const accountStatus = employee.accountStatus ? ACCOUNT_STATUS[employee.accountStatus] : undefined;
               const accountAction = canManageEmployees ? employeeAccountAction(employee, currentPerson) : null;
+              const mfa = employeeMfaView(employee);
+              const canResetMfa = canResetEmployeeMfa(employee, currentPerson);
               const editKey = `${employee.firstName}|${employee.lastName}|${employee.jobTitle ?? ""}|${employee.workEmail ?? ""}|${serializeWorkScheduleKey(employee.workSchedule)}|${companyDefaultKey}`;
               const personAssignments = employee.accountId
                 ? sortAssignmentsForPerson(assignmentsByAccount.get(employee.accountId) ?? [], roleNames)
@@ -194,6 +201,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
                   <div className="flex flex-wrap gap-2">
                     {!employee.accountId && <Badge tone="warning">bez konta</Badge>}
                     {accountStatus && <Badge tone={accountStatus.tone}>{accountStatus.label}</Badge>}
+                    {mfa && <Badge tone={mfa.tone}>{mfa.label}</Badge>}
                     {pendingEmployees.has(employee.id) && <Badge tone="accent">zaproszenie wysłane</Badge>}
                     {shouldSuggestDeactivation(employee) && (
                       <Badge tone="warning">zatrudnienie zakończone — wyłącz konto</Badge>
@@ -381,6 +389,31 @@ export default async function EmployeesPage({ searchParams }: Props) {
                         </p>
                         <Button type="submit" variant="danger" size="sm">
                           Wyłącz konto
+                        </Button>
+                      </form>
+                    </details>
+                  )}
+                  {canResetMfa && (
+                    <details className="w-full pt-1">
+                      <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-text-secondary hover:text-text-primary">
+                        Zresetuj MFA
+                        <span className="sr-only">
+                          : {employee.firstName} {employee.lastName}
+                        </span>
+                      </summary>
+                      <form
+                        method="post"
+                        action={`/api/employees/${employee.id}/mfa-reset`}
+                        className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-primary p-3"
+                      >
+                        <IdempotencyField />
+                        <p className="max-w-prose text-xs text-text-secondary">
+                          Na przykład gdy osoba zgubiła telefon i kody zapasowe. Usuniemy jej aplikację z kodami, klucze
+                          dostępu, kody zapasowe i zaufane urządzenia. Dostanie e-mail i przy następnym logowaniu ustawi
+                          drugi składnik od nowa.
+                        </p>
+                        <Button type="submit" variant="danger" size="sm">
+                          Zresetuj MFA
                         </Button>
                       </form>
                     </details>

@@ -27,7 +27,8 @@ interface Props {
 
 /**
  * Firma: dane firmy (zmiana nazwy), czas pracy (strefa czasowa i domyślny wymiar pracy), domeny e-mail
- * (dodawanie, weryfikacja DNS TXT, wybór głównej, usuwanie) oraz przekazanie roli właściciela (tylko właściciel).
+ * (dodawanie, weryfikacja DNS TXT, wybór głównej, usuwanie), wymóg MFA od wszystkich (ADR-0117) oraz przekazanie
+ * roli właściciela (zmienia tylko właściciel).
  */
 export default async function CompanyPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
@@ -334,6 +335,41 @@ export default async function CompanyPage({ searchParams }: Props) {
           </>
         )}
       </Card>
+
+      {organization.ok && (
+        <Card id="bezpieczenstwo" className="scroll-mt-4 p-4">
+          <CardHeader>
+            <CardTitle>Bezpieczeństwo logowania</CardTitle>
+          </CardHeader>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-text-primary">Drugi składnik logowania (MFA) od wszystkich</p>
+            {organization.data.mfaRequiredForAll ? (
+              <Badge tone="success">wymagany</Badge>
+            ) : (
+              <Badge tone="neutral">niewymagany</Badge>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-text-secondary">
+            Właściciel i osoby z ważnymi uprawnieniami (np. do zarządzania firmą albo danymi wrażliwymi w kadrach)
+            zawsze muszą mieć MFA. Po włączeniu wymogu każdy w firmie ustawi aplikację z kodami albo klucz dostępu przy
+            następnym logowaniu.
+          </p>
+          {isOwner ? (
+            <form method="post" action="/api/organization/mfa-requirement" className="mt-3">
+              <input
+                type="hidden"
+                name="requiredForAll"
+                value={organization.data.mfaRequiredForAll ? "false" : "true"}
+              />
+              <Button type="submit" variant={organization.data.mfaRequiredForAll ? "outline" : "primary"} size="sm">
+                {organization.data.mfaRequiredForAll ? "Wyłącz wymóg dla wszystkich" : "Wymagaj MFA od wszystkich"}
+              </Button>
+            </form>
+          ) : (
+            <p className="mt-2 text-xs text-text-tertiary">To ustawienie zmienia tylko właściciel firmy.</p>
+          )}
+        </Card>
+      )}
 
       {isOwner && (
         <Card className="p-4">

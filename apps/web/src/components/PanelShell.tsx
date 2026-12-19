@@ -253,7 +253,8 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
         </SidebarNav>
       </SidebarShell>
 
-      <Card surface="reading" className="min-w-0 flex-1 overflow-y-auto">
+      {/* `relative`: ukryte etykiety (`sr-only`, pozycja absolutna) zostają w przewijanym obszarze, a nie wydłużają strony */}
+      <Card surface="reading" className="relative min-w-0 flex-1 overflow-y-auto">
         <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">{children}</main>
       </Card>
 

@@ -15,6 +15,7 @@ const fakeContext: AuthContext = {
   sessionId: "01936f4e-8a1b-7c3d-9e2f-000000000004",
   authzRevision: 1,
   methods: ["pwd"],
+  mfa: false,
   clientId: "monorise-portal",
   scopes: ["openid"],
   expiresAt: new Date("2026-12-01T00:00:00.000Z"),
@@ -24,6 +25,7 @@ const fakeSession: Session = {
   context: fakeContext,
   profile: { email: "anna@acme.test", name: "Anna Nowak" },
   expiresAt: fakeContext.expiresAt,
+  mfa: false,
   accessToken: async () => "fake-access-token",
   setCookies: [],
 };
@@ -34,6 +36,7 @@ const fakeCore = {
   revokeInvitation: vi.fn(),
   updateEmployee: vi.fn(),
   deactivateEmployee: vi.fn(),
+  resetEmployeeMfa: vi.fn(),
   reactivateEmployee: vi.fn(),
   updateOrganization: vi.fn(),
   addOrganizationDomain: vi.fn(),
@@ -43,6 +46,7 @@ const fakeCore = {
   createOrganizationDayOff: vi.fn(),
   deleteOrganizationDayOff: vi.fn(),
   transferOrganizationOwner: vi.fn(),
+  setOrganizationMfaRequirement: vi.fn(),
   createUnit: vi.fn(),
   updateUnit: vi.fn(),
   putUnitMember: vi.fn(),
@@ -85,6 +89,7 @@ vi.mock("@/server/core", () => ({
 import { POST as revokeAppAccessPost } from "@/app/api/app-access/[appAccessId]/revoke/route";
 import { POST as grantAppAccessPost } from "@/app/api/app-access/route";
 import { POST as deactivateEmployeePost } from "@/app/api/employees/[employeeId]/deactivate/route";
+import { POST as resetEmployeeMfaPost } from "@/app/api/employees/[employeeId]/mfa-reset/route";
 import { POST as reactivateEmployeePost } from "@/app/api/employees/[employeeId]/reactivate/route";
 import { POST as updateEmployeePost } from "@/app/api/employees/[employeeId]/route";
 import { POST as resendInvitationPost } from "@/app/api/invitations/[invitationId]/resend/route";
@@ -100,6 +105,7 @@ import { POST as deleteDomainPost } from "@/app/api/organization/domains/[domain
 import { POST as setPrimaryDomainPost } from "@/app/api/organization/domains/[domainId]/primary/route";
 import { POST as verifyDomainPost } from "@/app/api/organization/domains/[domainId]/verify/route";
 import { POST as addDomainPost } from "@/app/api/organization/domains/route";
+import { POST as setMfaRequirementPost } from "@/app/api/organization/mfa-requirement/route";
 import { POST as transferOwnerPost } from "@/app/api/organization/owner/route";
 import { POST as updateOrganizationPost } from "@/app/api/organization/route";
 import { POST as removeRoleAssignmentPost } from "@/app/api/role-assignments/[assignmentId]/remove/route";
@@ -534,6 +540,41 @@ describe("trasy formularzy Portalu", () => {
     });
   });
 
+  describe("POST /api/organization/mfa-requirement", () => {
+    it("włącza i wyłącza wymóg MFA od wszystkich", async () => {
+      const on = await setMfaRequirementPost(
+        post("/api/organization/mfa-requirement", formOf({ requiredForAll: "true" })),
+      );
+      expect(fakeCore.setOrganizationMfaRequirement).toHaveBeenCalledWith({ body: { requiredForAll: true } });
+      expectRedirect(on, "/", { ok: "mfa-required-on" });
+
+      const off = await setMfaRequirementPost(
+        post("/api/organization/mfa-requirement", formOf({ requiredForAll: "false" })),
+      );
+      expect(fakeCore.setOrganizationMfaRequirement).toHaveBeenLastCalledWith({ body: { requiredForAll: false } });
+      expectRedirect(off, "/", { ok: "mfa-required-off" });
+    });
+
+    it("odrzuca brakującą albo inną wartość bez pytania Core", async () => {
+      const missing = await setMfaRequirementPost(post("/api/organization/mfa-requirement", formOf({})));
+      expectRedirect(missing, "/", { error: "VALIDATION_FAILED" });
+      const wrong = await setMfaRequirementPost(
+        post("/api/organization/mfa-requirement", formOf({ requiredForAll: "tak" })),
+      );
+      expectRedirect(wrong, "/", { error: "VALIDATION_FAILED" });
+      expect(fakeCore.setOrganizationMfaRequirement).not.toHaveBeenCalled();
+    });
+
+    it("przekazuje odmowę Core, gdy pyta ktoś inny niż właściciel", async () => {
+      const deniedMsg = "Wymóg MFA od wszystkich zmienia tylko właściciel firmy";
+      fakeCore.setOrganizationMfaRequirement.mockRejectedValueOnce(coreError("PERMISSION_DENIED", deniedMsg, 403));
+      const res = await setMfaRequirementPost(
+        post("/api/organization/mfa-requirement", formOf({ requiredForAll: "true" })),
+      );
+      expectRedirect(res, "/", { error: "PERMISSION_DENIED" }, deniedMsg);
+    });
+  });
+
   describe("POST /api/organization/owner", () => {
     it("przekazuje rolę właściciela po potwierdzeniu", async () => {
       const res = await transferOwnerPost(
@@ -841,6 +882,35 @@ describe("trasy formularzy Portalu", () => {
         { params: Promise.resolve({ employeeId: UUID_1 }) },
       );
       expectRedirect(denied, "/employees", { error: "PERMISSION_DENIED" }, deniedMsg);
+    });
+  });
+
+  describe("POST /api/employees/[employeeId]/mfa-reset", () => {
+    it("resetuje MFA z przekazaniem Idempotency-Key i wraca z komunikatem sukcesu", async () => {
+      const res = await resetEmployeeMfaPost(
+        post(`/api/employees/${UUID_1}/mfa-reset`, formOf({ idempotencyKey: UUID_2 })),
+        { params: Promise.resolve({ employeeId: UUID_1 }) },
+      );
+      expect(fakeCore.resetEmployeeMfa).toHaveBeenCalledWith({
+        path: { employeeId: UUID_1 },
+        headers: { "Idempotency-Key": UUID_2 },
+      });
+      expectRedirect(res, "/employees", { ok: "mfa-reset" });
+    });
+
+    it("odrzuca zły identyfikator i przekazuje odmowę Core (np. konto właściciela)", async () => {
+      const invalid = await resetEmployeeMfaPost(post("/api/employees/abc/mfa-reset"), {
+        params: Promise.resolve({ employeeId: "abc" }),
+      });
+      expectRedirect(invalid, "/employees", { error: "VALIDATION_FAILED" });
+      expect(fakeCore.resetEmployeeMfa).not.toHaveBeenCalled();
+
+      const conflictMsg = "Nie można zresetować MFA właściciela firmy";
+      fakeCore.resetEmployeeMfa.mockRejectedValueOnce(coreError("CONFLICT", conflictMsg, 409));
+      const conflict = await resetEmployeeMfaPost(post(`/api/employees/${UUID_1}/mfa-reset`), {
+        params: Promise.resolve({ employeeId: UUID_1 }),
+      });
+      expectRedirect(conflict, "/employees", { error: "CONFLICT" }, conflictMsg);
     });
   });
 
