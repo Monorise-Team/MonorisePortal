@@ -46,3 +46,30 @@ export function employeeAccountAction(
  */
 export const shouldSuggestDeactivation = (employee: Employee): boolean =>
   employee.status === "FORMER" && employee.accountStatus === "ACTIVE" && employee.accountId !== null;
+
+export interface EmployeeMfaView {
+  label: string;
+  tone: "success" | "warning" | "neutral";
+}
+
+/**
+ * Stan drugiego składnika logowania na liście (ADR-0117). Core podaje `mfa` tylko przy osobach, którymi pytający
+ * może zarządzać; przy pozostałych, bez konta i z oczekującym zaproszeniem nic nie pokazujemy.
+ */
+export function employeeMfaView(employee: Employee): EmployeeMfaView | null {
+  const mfa = employee.mfa;
+  if (!mfa || employee.accountId === null || employee.accountStatus === "INVITED") return null;
+  if (mfa.enabled) return { label: "MFA włączone", tone: "success" };
+  if (mfa.required) return { label: "bez MFA — wymagane", tone: "warning" };
+  return { label: "bez MFA", tone: "neutral" };
+}
+
+/**
+ * Czy pokazać „Zresetuj MFA”: osoba ma włączony drugi składnik, a Core podał jej stan (pytający może nią
+ * zarządzać). Nie przy sobie; konto właściciela i tak chroni Core kodem `409 CONFLICT`.
+ */
+export function canResetEmployeeMfa(employee: Employee, current: CurrentAccountIdentity | null): boolean {
+  if (!current || employee.accountId === null || employee.status === "ANONYMIZED") return false;
+  if (employee.accountId === current.accountId || employee.id === current.employeeId) return false;
+  return employee.mfa?.enabled === true;
+}

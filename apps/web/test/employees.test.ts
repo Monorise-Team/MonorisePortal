@@ -1,7 +1,9 @@
 import type { Employee } from "@monorise-team/sdk";
 import { describe, expect, it } from "vitest";
 import {
+  canResetEmployeeMfa,
   employeeAccountAction,
+  employeeMfaView,
   hasActiveAccount,
   namesByAccount,
   shouldSuggestDeactivation,
@@ -63,5 +65,44 @@ describe("pracownicy w wyborach Portalu", () => {
     expect(shouldSuggestDeactivation(employee({ status: "FORMER", accountStatus: "DEACTIVATED" }))).toBe(false);
     expect(shouldSuggestDeactivation(employee({ status: "ACTIVE", accountStatus: "ACTIVE" }))).toBe(false);
     expect(shouldSuggestDeactivation(employee({ status: "FORMER", accountId: null, accountStatus: null }))).toBe(false);
+  });
+
+  it("pokazuje stan MFA tylko wtedy, gdy Core go podał, i nie przy kontach bez aktywacji (ADR-0117)", () => {
+    expect(employeeMfaView(employee({ mfa: { enabled: true, required: true } }))).toEqual({
+      label: "MFA włączone",
+      tone: "success",
+    });
+    expect(employeeMfaView(employee({ mfa: { enabled: false, required: true } }))).toEqual({
+      label: "bez MFA — wymagane",
+      tone: "warning",
+    });
+    expect(employeeMfaView(employee({ mfa: { enabled: false, required: false } }))).toEqual({
+      label: "bez MFA",
+      tone: "neutral",
+    });
+    expect(employeeMfaView(employee({}))).toBeNull();
+    expect(employeeMfaView(employee({ mfa: null }))).toBeNull();
+    expect(employeeMfaView(employee({ accountStatus: "INVITED", mfa: { enabled: false, required: true } }))).toBeNull();
+    expect(
+      employeeMfaView(employee({ accountId: null, accountStatus: null, mfa: { enabled: false, required: false } })),
+    ).toBeNull();
+  });
+
+  it("pozwala zresetować MFA innej osobie z włączonym drugim składnikiem", () => {
+    const current = {
+      accountId: "01936f4e-8a1b-7c3d-9e2f-000000000099",
+      employeeId: "01936f4e-9b2c-7d4e-8f5a-000000000099",
+    };
+    const withMfa = { mfa: { enabled: true, required: false } };
+
+    expect(canResetEmployeeMfa(employee(withMfa), current)).toBe(true);
+    expect(canResetEmployeeMfa(employee({ ...withMfa, accountStatus: "DEACTIVATED" }), current)).toBe(true);
+
+    expect(canResetEmployeeMfa(employee({ mfa: { enabled: false, required: true } }), current)).toBe(false);
+    expect(canResetEmployeeMfa(employee({}), current)).toBe(false);
+    expect(canResetEmployeeMfa(employee({ ...withMfa, accountId: current.accountId }), current)).toBe(false);
+    expect(canResetEmployeeMfa(employee({ ...withMfa, id: current.employeeId }), current)).toBe(false);
+    expect(canResetEmployeeMfa(employee({ ...withMfa, status: "ANONYMIZED" }), current)).toBe(false);
+    expect(canResetEmployeeMfa(employee(withMfa), null)).toBe(false);
   });
 });
