@@ -3,7 +3,7 @@ import { OK_MESSAGES } from "../src/lib/messages";
 import {
   ACCOUNT_SECURITY_GROUP_ID,
   ACCOUNT_SECURITY_GROUP_LABEL,
-  LOCKED_NOTIFICATION_NOTE,
+  lockedNotificationNote,
   applyNotificationPreferenceUpdate,
   groupNotificationPreferences,
   isLockedNotificationPreference,
@@ -93,7 +93,13 @@ describe("ustawienia powiadomień e-mail", () => {
     expect(isLockedNotificationPreference({ optional: false, channel: "notifications" })).toBe(true);
     expect(isLockedNotificationPreference({ optional: true, channel: "login" })).toBe(true);
     expect(isLockedNotificationPreference({ optional: true, channel: "notifications" })).toBe(false);
-    expect(LOCKED_NOTIFICATION_NOTE).toBe("Tych wiadomości nie można wyłączyć, bo dotyczą logowania i bezpieczeństwa.");
+    expect(lockedNotificationNote({ channel: "login" })).toBe(
+      "Tych wiadomości nie można wyłączyć, bo dotyczą logowania i bezpieczeństwa.",
+    );
+    // „Limity i rozliczenia” (ADR-0121) Owner dostaje zawsze
+    expect(lockedNotificationNote({ channel: "notifications" })).toBe(
+      "Tych wiadomości nie można wyłączyć, bo jesteś Ownerem firmy.",
+    );
   });
 
   it("waliduje klucz kategorii, wartości formularza i treść JSON", () => {

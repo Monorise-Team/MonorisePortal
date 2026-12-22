@@ -20,6 +20,7 @@ export interface NotificationToggleFeedback {
 export const ACCOUNT_SECURITY_GROUP_ID = "account-security";
 export const ACCOUNT_SECURITY_GROUP_LABEL = "Konto i bezpieczeństwo";
 export const LOCKED_NOTIFICATION_NOTE = "Tych wiadomości nie można wyłączyć, bo dotyczą logowania i bezpieczeństwa.";
+export const OWNER_NOTIFICATION_NOTE = "Tych wiadomości nie można wyłączyć, bo jesteś Ownerem firmy.";
 
 const CATEGORY_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
@@ -28,6 +29,11 @@ export function isLockedNotificationPreference(
   preference: Pick<NotificationPreference, "optional" | "channel">,
 ): boolean {
   return !preference.optional || preference.channel === "login";
+}
+
+/** Dlaczego kategorii nie da się wyłączyć: logowanie i bezpieczeństwo albo wiadomości, które Owner dostaje zawsze. */
+export function lockedNotificationNote(preference: Pick<NotificationPreference, "channel">): string {
+  return preference.channel === "login" ? LOCKED_NOTIFICATION_NOTE : OWNER_NOTIFICATION_NOTE;
 }
 
 /**

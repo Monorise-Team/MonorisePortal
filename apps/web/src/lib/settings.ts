@@ -2,8 +2,9 @@ import { DAYS_OFF_PATH } from "./calendar";
 
 export const SETTINGS_PATH = "/settings";
 export const SETTINGS_NOTIFICATIONS_PATH = "/settings/notifications";
+export const SETTINGS_STORAGE_PATH = "/settings/storage";
 
-export type SettingsSectionId = "appearance" | "notifications" | "days-off";
+export type SettingsSectionId = "appearance" | "notifications" | "days-off" | "storage";
 
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "appearance";
 
@@ -39,7 +40,19 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
       "Dla całej firmy. Święta ustawowe i dni wolne wyznaczone przez firmę, które obowiązują we wszystkich aplikacjach Monorise.",
     shortcut: "g k",
   },
+  {
+    id: "storage",
+    href: SETTINGS_STORAGE_PATH,
+    label: "Miejsce na pliki",
+    description: "Dla całej firmy. Jedna wspólna pula na pliki ze wszystkich aplikacji Monorise.",
+    shortcut: "g m",
+  },
 ];
+
+/** Sekcje widoczne dla osoby: „Miejsce na pliki” tylko dla Ownera i osób zarządzających firmą (decyduje Core). */
+export function visibleSettingsSections(canSeeStorage: boolean): readonly SettingsSectionMeta[] {
+  return canSeeStorage ? SETTINGS_SECTIONS : SETTINGS_SECTIONS.filter((section) => section.id !== "storage");
+}
 
 export function settingsHrefFor(id: string): string {
   return SETTINGS_SECTIONS.find((section) => section.id === id)?.href ?? SETTINGS_PATH;

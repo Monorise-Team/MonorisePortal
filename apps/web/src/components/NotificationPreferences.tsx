@@ -3,10 +3,10 @@
 import { Banner, Button, Card, CardHeader, CardTitle, EmptyState, SettingToggleRow } from "@monorise-team/ui";
 import { useMemo, useState } from "react";
 import {
-  LOCKED_NOTIFICATION_NOTE,
   applyNotificationPreferenceUpdate,
   groupNotificationPreferences,
   isLockedNotificationPreference,
+  lockedNotificationNote,
   toggleNotificationPreference,
   type NotificationPreference,
   type NotificationToggleFeedback,
@@ -90,7 +90,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
                         description={
                           <>
                             <span className="block">{item.description}</span>
-                            <span className="mt-1 block text-text-secondary">{LOCKED_NOTIFICATION_NOTE}</span>
+                            <span className="mt-1 block text-text-secondary">{lockedNotificationNote(item)}</span>
                           </>
                         }
                         checked
