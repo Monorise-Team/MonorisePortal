@@ -5,8 +5,10 @@ import { EmployeeApps } from "@/components/EmployeeApps";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { InviteForm } from "@/components/InviteForm";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PersonDataRemoval, PersonDataRemovalStatus } from "@/components/PersonDataRemoval";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
 import { APP_ACCESS_MANAGE_PERMISSION, currentSnapshot, hasValidProductRole, invitationOptions } from "@/lib/access";
+import { dataRemovalOption, HR_PRODUCT, removalsByEmployee } from "@/lib/data-removal";
 import {
   canResetEmployeeMfa,
   employeeAccountAction,
@@ -36,7 +38,7 @@ interface Props {
 const EMPLOYEE_STATUS: Record<string, { label: string; tone: "success" | "neutral" | "warning" }> = {
   ACTIVE: { label: "pracuje", tone: "success" },
   FORMER: { label: "były pracownik", tone: "neutral" },
-  ANONYMIZED: { label: "zanonimizowany", tone: "neutral" },
+  ANONYMIZED: { label: "dane usunięte", tone: "neutral" },
 };
 
 const ACCOUNT_STATUS: Record<string, { label: string; tone: "warning" | "danger" }> = {
@@ -53,13 +55,13 @@ async function collect<T>(items: AsyncIterable<T>): Promise<T[]> {
 
 /**
  * Pracownicy: lista, edycja danych, wyłączanie i włączanie kont, stan i reset MFA (ADR-0117), oczekujące zaproszenia
- * (ponowne wysłanie, cofnięcie), zapraszanie nowych osób oraz role i dostęp każdej osoby
- * (także dostęp gościa do jednego projektu w produkcie, ADR-0109).
+ * (ponowne wysłanie, cofnięcie), zapraszanie nowych osób, role i dostęp każdej osoby
+ * (także dostęp gościa do jednego projektu w produkcie, ADR-0109) oraz usunięcie danych osoby (ADR-0120).
  */
 export default async function EmployeesPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
   const { core, session } = await requirePageSession();
-  const [employees, invitations, me, assignments, roles, units, appAccess, entitlements] = await Promise.all([
+  const [employees, invitations, me, assignments, roles, units, appAccess, entitlements, removals] = await Promise.all([
     load(() => core.listEmployees({ query: { limit: 100 } })),
     load(() => core.listInvitations({ query: { status: "PENDING", limit: 100 } })),
     load(() => core.getMe()),
@@ -68,6 +70,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
     load(() => collect(paginate(core.listUnits, { query: { limit: 100 } }))),
     load(() => collect(paginate(core.listAppAccess, { query: { limit: 100 } }))),
     load(() => collect(paginate(core.listEntitlements, { query: { limit: 100 } }))),
+    load(() => collect(paginate(core.listDataRequests, { query: { limit: 100 } }))),
   ]);
 
   const canManageEmployees = invitations.ok;
@@ -107,6 +110,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
   const activeCompanyProducts = [
     ...new Set(allEntitlements.filter((item) => item.isActive).map((item) => item.product)),
   ].sort((a, b) => productLabel(a).localeCompare(productLabel(b), "pl"));
+  // Core pokazuje zlecenia tym samym osobom, które mogą usuwać dane (właściciel, `core.employees.manage` w całej firmie)
+  const removalByEmployee = removals.ok ? removalsByEmployee(removals.data) : null;
+  const usesHiraHr = activeCompanyProducts.includes(HR_PRODUCT);
   const accessesByAccount = new Map<string, AppAccess[]>();
   for (const item of appAccess.ok ? appAccess.data : []) {
     if (item.status !== "ACTIVE") continue;
@@ -207,6 +213,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
               const accountAction = canManageEmployees ? employeeAccountAction(employee, currentPerson) : null;
               const mfa = employeeMfaView(employee);
               const canResetMfa = canResetEmployeeMfa(employee, currentPerson);
+              const isRemoved = employee.status === "ANONYMIZED";
+              const removalOption = removalByEmployee ? dataRemovalOption(employee, currentPerson, usesHiraHr) : null;
+              const removal = isRemoved ? removalByEmployee?.get(employee.id) : undefined;
               const editKey = `${employee.firstName}|${employee.lastName}|${employee.jobTitle ?? ""}|${employee.workEmail ?? ""}|${serializeWorkScheduleKey(employee.workSchedule)}|${companyDefaultKey}`;
               const personAssignments = employee.accountId
                 ? sortAssignmentsForPerson(assignmentsByAccount.get(employee.accountId) ?? [], roleNames)
@@ -220,7 +229,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
               const showEmployeeApps =
                 canManageAppAccess &&
                 employee.accountId !== null &&
-                employee.status !== "ANONYMIZED" &&
+                !isRemoved &&
                 (employee.accountStatus === "ACTIVE" || employee.accountStatus === "INVITED");
               return (
                 <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -228,25 +237,28 @@ export default async function EmployeesPage({ searchParams }: Props) {
                     <p className="text-text-primary">
                       {employee.firstName} {employee.lastName}
                     </p>
-                    <p className="text-text-tertiary">
-                      {[employee.workEmail, employee.jobTitle].filter(Boolean).join(" · ") || "bez adresu e-mail"}
-                    </p>
-                    {employee.status !== "ANONYMIZED" && (
-                      <p className="text-xs text-text-tertiary">
-                        Wymiar pracy: {formatScheduleSummary(employee.workSchedule)}
-                      </p>
+                    {!isRemoved && (
+                      <>
+                        <p className="text-text-tertiary">
+                          {[employee.workEmail, employee.jobTitle].filter(Boolean).join(" · ") || "bez adresu e-mail"}
+                        </p>
+                        <p className="text-xs text-text-tertiary">
+                          Wymiar pracy: {formatScheduleSummary(employee.workSchedule)}
+                        </p>
+                      </>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {!employee.accountId && <Badge tone="warning">bez konta</Badge>}
-                    {accountStatus && <Badge tone={accountStatus.tone}>{accountStatus.label}</Badge>}
-                    {mfa && <Badge tone={mfa.tone}>{mfa.label}</Badge>}
+                    {!isRemoved && !employee.accountId && <Badge tone="warning">bez konta</Badge>}
+                    {!isRemoved && accountStatus && <Badge tone={accountStatus.tone}>{accountStatus.label}</Badge>}
+                    {!isRemoved && mfa && <Badge tone={mfa.tone}>{mfa.label}</Badge>}
                     {pendingEmployees.has(employee.id) && <Badge tone="accent">zaproszenie wysłane</Badge>}
                     {shouldSuggestDeactivation(employee) && (
                       <Badge tone="warning">zatrudnienie zakończone — wyłącz konto</Badge>
                     )}
                     <Badge tone={status.tone}>{status.label}</Badge>
                   </div>
+                  {removal && <PersonDataRemovalStatus request={removal} />}
                   {/* Pracownik bez konta (np. dodany przez kadry): zaproszenie na jego adres */}
                   {canManageEmployees && !employee.accountId && employee.status === "ACTIVE" && (
                     <form method="post" action="/api/invitations" className="flex w-full flex-wrap items-end gap-2">
@@ -278,7 +290,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
                       validRoleProducts={validRoleProducts}
                     />
                   )}
-                  {canViewRoles && employee.accountId && (
+                  {canViewRoles && employee.accountId && !isRemoved && (
                     <details className="w-full pt-1">
                       <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-text-secondary hover:text-text-primary">
                         Role i dostęp ({personAssignments.length})
@@ -345,7 +357,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
                       )}
                     </details>
                   )}
-                  {canManageEmployees && employee.status !== "ANONYMIZED" && (
+                  {canManageEmployees && !isRemoved && (
                     <details className="w-full pt-1">
                       <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-text-secondary hover:text-text-primary">
                         Edytuj
@@ -437,6 +449,7 @@ export default async function EmployeesPage({ searchParams }: Props) {
                         <IdempotencyField />
                         <p className="text-xs text-text-secondary">
                           Czy na pewno? Osoba nie zaloguje się do aplikacji Monorise, dopóki nie włączysz konta.
+                          {removalByEmployee && " Gdy konto jest wyłączone, możesz też usunąć jej dane."}
                         </p>
                         <Button type="submit" variant="danger" size="sm">
                           Wyłącz konto
@@ -479,6 +492,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
                         </span>
                       </Button>
                     </form>
+                  )}
+                  {removalOption && (
+                    <PersonDataRemoval employee={employee} option={removalOption} usesHiraHr={usesHiraHr} />
                   )}
                 </li>
               );

@@ -5,7 +5,7 @@ Panel klienta Monorise (`portal.monorise.studio`): Owner i administratorzy firmy
 ## Ekrany pierwszej wersji
 
 - **Firma** (`/`) — nazwa i stan firmy, zmiana nazwy firmy, strefa czasowa i domyślny wymiar pracy firmy, lista domen e-mail ze statusem weryfikacji, dodawanie domen, instrukcja rekordu DNS TXT ze sprawdzaniem DNS (lokalnie także „Potwierdź bez DNS”), zmiana głównej domeny, usuwanie niegłównych domen, karta „Bezpieczeństwo logowania” z przełącznikiem „Wymagaj MFA od wszystkich” (ADR-0117; zmienia tylko właściciel, pozostali widzą stan) oraz przekazanie roli właściciela innej osobie z aktywnym kontem.
-- **Pracownicy** (`/employees`) — lista pracowników z ich statusem, informacją o koncie i skrótem wymiaru pracy, edycja danych pracownika (imię, nazwisko, stanowisko, wymiar pracy z gotowymi ustawieniami i przeliczeniem etatu oraz służbowy e-mail dla osób bez konta), wyłączanie i ponowne włączanie kont logowania, stan drugiego składnika logowania („MFA włączone”, „bez MFA — wymagane”, „bez MFA”) i „Zresetuj MFA” z potwierdzeniem (osoba dostaje e-mail i ustawia MFA od nowa), włączanie i odbieranie dostępu do aplikacji firmy także dla zaproszonych osób (z oznaczeniem „bez roli”), oczekujące zaproszenia ze stanem wysyłki e-maila (w kolejce, ponawiana wysyłka, wysłane z godziną albo błąd wysyłki z podpowiedzią), ich ponowne wysłanie i cofnięcie oraz jednoetapowe zapraszanie nowych osób (od razu z działem, wymiarem pracy, aplikacjami i rolami) lub pracowników bez konta.
+- **Pracownicy** (`/employees`) — lista pracowników z ich statusem, informacją o koncie i skrótem wymiaru pracy, edycja danych pracownika (imię, nazwisko, stanowisko, wymiar pracy z gotowymi ustawieniami i przeliczeniem etatu oraz służbowy e-mail dla osób bez konta), wyłączanie i ponowne włączanie kont logowania, stan drugiego składnika logowania („MFA włączone”, „bez MFA — wymagane”, „bez MFA”) i „Zresetuj MFA” z potwierdzeniem (osoba dostaje e-mail i ustawia MFA od nowa), „Usuń dane osoby” z wpisaniem imienia i nazwiska oraz stanem w każdej aplikacji (ADR-0120), włączanie i odbieranie dostępu do aplikacji firmy także dla zaproszonych osób (z oznaczeniem „bez roli”), oczekujące zaproszenia ze stanem wysyłki e-maila (w kolejce, ponawiana wysyłka, wysłane z godziną albo błąd wysyłki z podpowiedzią), ich ponowne wysłanie i cofnięcie oraz jednoetapowe zapraszanie nowych osób (od razu z działem, wymiarem pracy, aplikacjami i rolami) lub pracowników bez konta.
 - **Struktura** (`/structure` i `/structure/[unitId]`) — drzewo oddziałów, działów i zespołów, dodawanie jednostek, zmiana nazwy, przypisywanie członków i kierowników oraz archiwizacja jednostki.
 - **Role** (`/roles` i `/roles/[roleId]`) — gotowe role Core i produktów oraz własne role firmy, tworzenie kopii roli, zmiana nazwy, opisu i uprawnień własnej roli, przypisywanie (także osobom z wysłanym zaproszeniem) i odbieranie ról w firmie albo w wybranej jednostce oraz archiwizacja własnej roli.
 - **Aplikacje** (`/apps`) — aktywne i historyczne uprawnienia firmy do produktów (np. TimoTime) oraz nadawanie i odbieranie dostępu pracownikom z aktywnym lub zaproszonym kontem.
@@ -23,12 +23,21 @@ Portal ukrywa formularze tam, gdzie z góry wiadomo, że nie da się wykonać ak
 | Wymóg MFA od wszystkich                                                                           | Tylko właściciel firmy                                                                          |
 | Pracownicy (edycja danych i wymiaru pracy, wyłączanie i włączanie kont) i zaproszenia             | `core.employees.manage` w całej firmie albo właściciel                                          |
 | Stan i reset MFA pracownika (nie sobie i nie właścicielowi)                                       | `core.employees.manage` obejmujące jednostki pracownika (albo w całej firmie) lub właściciel    |
+| Usunięcie danych osoby i jego stan                                                                | `core.employees.manage` w całej firmie albo właściciel                                          |
 | Struktura firmy (jednostki i członkostwa)                                                         | `core.structure.manage` (dla jednostki, jednostki nadrzędnej albo całej firmy) albo właściciel  |
 | Role (tworzenie, edycja uprawnień, archiwizacja)                                                  | `core.roles.manage` w całej firmie albo właściciel                                              |
 | Przypisania ról (nadanie i odebranie)                                                             | `core.roles.assign` w docelowym zakresie oraz posiadanie nadawanych uprawnień (albo właściciel) |
 | Dostęp do aplikacji (nadanie i odebranie)                                                         | `core.app_access.manage` obejmujące jednostki pracownika (albo w całej firmie) lub właściciel   |
 | Dziennik zdarzeń (odczyt)                                                                         | `core.audit.read` w całej firmie albo właściciel                                                |
 | Ustawienia powiadomień e-mail (własne konto)                                                      | Zalogowane konto w bieżącej firmie (bez dodatkowych uprawnień administratora)                   |
+
+## Usunięcie danych osoby
+
+Na ekranie **Pracownicy** przy osobie bez działającego konta jest „Usuń dane osoby” (ADR-0120). Najpierw trzeba więc wyłączyć konto, a w firmie z HiraHR także zakończyć umowę. Tego nie da się cofnąć, dlatego formularz prosi o wpisanie imienia i nazwiska.
+
+Przykład: Jan nie pracuje już w Acme. Anna wyłącza konto Jana, wybiera „Usuń dane osoby” i wpisuje „Jan Kowalski”. Na liście zostaje „Usunięta osoba #1”, a pod spodem stan w każdej aplikacji: „KivoTasks: dane usunięte.” albo „HiraHR przechowuje akta pracownicze do 31 grudnia 2036, bo wymaga tego prawo.”.
+
+Warunki sprawdza Core (`POST /core/v1/employees/{id}/anonymize`), a stan pochodzi z `GET /core/v1/data-requests`. Teksty i warunki widoczności są w `apps/web/src/lib/data-removal.ts`.
 
 ## Przełącznik aplikacji
 
