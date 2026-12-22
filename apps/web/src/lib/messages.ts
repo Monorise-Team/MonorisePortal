@@ -58,12 +58,21 @@ export const LOAD_MESSAGES: Record<string, string> = {
 export const messageFor = (map: Record<string, string>, key: string | undefined) =>
   key ? (map[key] ?? map.INTERNAL ?? key) : undefined;
 
+/** Odpowiedź JSON z `formAction` dla formularzy z nagłówkiem `Accept: application/json`. */
+export type FormActionResponse =
+  | { readonly ok: true; readonly location: string }
+  | { readonly ok: false; readonly error: string; readonly message: string; readonly location?: string };
+
 const FIELD_LABELS: Record<string, string> = {
   date: "Data",
   name: "Nazwa firmy",
   timeZone: "Strefa czasowa",
   defaultWorkSchedule: "Domyślny wymiar pracy",
   workSchedule: "Wymiar pracy",
+  email: "E-mail",
+  unitIds: "Dział",
+  apps: "Aplikacje",
+  roleAssignments: "Role",
   firstName: "Imię",
   lastName: "Nazwisko",
   jobTitle: "Stanowisko",
@@ -81,6 +90,8 @@ function fieldLabel(fieldPath: string): string | undefined {
   if (FIELD_LABELS[fieldPath]) return FIELD_LABELS[fieldPath];
   const dayMatch = /^(?:defaultWorkSchedule|workSchedule)\.([1-7])$/.exec(fieldPath);
   if (dayMatch) return FIELD_LABELS[dayMatch[1]!];
+  const sectionMatch = /^(unitIds|apps|roleAssignments)\./.exec(fieldPath);
+  if (sectionMatch) return FIELD_LABELS[sectionMatch[1]!];
   return undefined;
 }
 

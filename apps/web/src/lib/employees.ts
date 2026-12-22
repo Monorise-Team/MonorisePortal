@@ -1,12 +1,27 @@
 import type { Employee } from "@monorise-team/sdk";
 
 /**
- * Osoba, której można nadać rolę, dostęp albo przekazać firmę: pracuje i ma aktywne konto
+ * Osoba, której można przekazać rolę właściciela: pracuje i ma aktywne konto
  * (nie zaproszone, nie dezaktywowane). Core i tak to sprawdza; tu chodzi o to, żeby nie pokazywać
  * wyborów, które skończą się odmową.
  */
 export const hasActiveAccount = (employee: Employee): employee is Employee & { accountId: string } =>
   employee.status === "ACTIVE" && employee.accountStatus === "ACTIVE" && employee.accountId !== null;
+
+/**
+ * Osoba, której można nadać dostęp do aplikacji albo przypisać rolę: pracuje i ma konto aktywne
+ * albo z wysłanym zaproszeniem (Core pozwala nadawać dostęp i role kontom `INVITED`).
+ */
+export const canReceiveAccess = (employee: Employee): employee is Employee & { accountId: string } =>
+  employee.status === "ACTIVE" &&
+  (employee.accountStatus === "ACTIVE" || employee.accountStatus === "INVITED") &&
+  employee.accountId !== null;
+
+/** Etykieta osoby na liście wyboru z oznaczeniem oczekującego zaproszenia. */
+export const employeeOptionLabel = (employee: Pick<Employee, "firstName" | "lastName" | "accountStatus">): string =>
+  employee.accountStatus === "INVITED"
+    ? `${employee.firstName} ${employee.lastName} (zaproszenie wysłane)`
+    : `${employee.firstName} ${employee.lastName}`;
 
 /** Imię i nazwisko po identyfikatorze konta (także zaproszonych i dezaktywowanych) do opisu istniejących wpisów. */
 export const namesByAccount = (employees: readonly Employee[]): Map<string, string> =>

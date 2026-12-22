@@ -1,8 +1,12 @@
-import { paginate, type RoleAssignment } from "@monorise-team/sdk";
+import { can } from "@monorise-team/permissions";
+import { paginate, type AppAccess, type RoleAssignment } from "@monorise-team/sdk";
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
+import { EmployeeApps } from "@/components/EmployeeApps";
 import { IdempotencyField } from "@/components/IdempotencyField";
+import { InviteForm } from "@/components/InviteForm";
 import { LoadFailed, Notice } from "@/components/Notice";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
+import { APP_ACCESS_MANAGE_PERMISSION, currentSnapshot, hasValidProductRole, invitationOptions } from "@/lib/access";
 import {
   canResetEmployeeMfa,
   employeeAccountAction,
@@ -55,13 +59,15 @@ async function collect<T>(items: AsyncIterable<T>): Promise<T[]> {
 export default async function EmployeesPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
   const { core, session } = await requirePageSession();
-  const [employees, invitations, me, assignments, roles, units] = await Promise.all([
+  const [employees, invitations, me, assignments, roles, units, appAccess, entitlements] = await Promise.all([
     load(() => core.listEmployees({ query: { limit: 100 } })),
     load(() => core.listInvitations({ query: { status: "PENDING", limit: 100 } })),
     load(() => core.getMe()),
     load(() => collect(paginate(core.listRoleAssignments, { query: { limit: 100 } }))),
     load(() => collect(paginate(core.listRoles, { query: { includeTemplates: true, limit: 100 } }))),
     load(() => collect(paginate(core.listUnits, { query: { limit: 100 } }))),
+    load(() => collect(paginate(core.listAppAccess, { query: { limit: 100 } }))),
+    load(() => collect(paginate(core.listEntitlements, { query: { limit: 100 } }))),
   ]);
 
   const canManageEmployees = invitations.ok;
@@ -76,15 +82,41 @@ export default async function EmployeesPage({ searchParams }: Props) {
   const isOwner = me.ok && me.data.account.isOwner;
   const allAssignments = assignments.ok ? assignments.data : [];
   const allRoles = roles.ok ? roles.data : [];
+  const allUnits = units.ok ? units.data : [];
+  const allEntitlements = entitlements.ok ? entitlements.data : [];
+  const snapshot = currentSnapshot({
+    accountId: currentPerson.accountId,
+    organizationId: me.ok ? me.data.organization.id : session.context.organizationId,
+    isOwner,
+    assignments: allAssignments,
+    roles: allRoles,
+    units: allUnits,
+  });
+  const inviteOptions = invitationOptions(snapshot, {
+    units: allUnits,
+    roles: allRoles,
+    entitlements: allEntitlements,
+  });
   const canAssignRoles =
     isOwner || holdsPermission(allAssignments, allRoles, currentPerson.accountId, ROLES_ASSIGN_PERMISSION);
   const canViewRoles =
     assignments.ok &&
     roles.ok &&
     (canAssignRoles || holdsPermission(allAssignments, allRoles, currentPerson.accountId, ROLES_MANAGE_PERMISSION));
+  const canManageAppAccess = appAccess.ok && entitlements.ok && can(snapshot, APP_ACCESS_MANAGE_PERMISSION);
+  const activeCompanyProducts = [
+    ...new Set(allEntitlements.filter((item) => item.isActive).map((item) => item.product)),
+  ].sort((a, b) => productLabel(a).localeCompare(productLabel(b), "pl"));
+  const accessesByAccount = new Map<string, AppAccess[]>();
+  for (const item of appAccess.ok ? appAccess.data : []) {
+    if (item.status !== "ACTIVE") continue;
+    const list = accessesByAccount.get(item.accountId) ?? [];
+    list.push(item);
+    accessesByAccount.set(item.accountId, list);
+  }
   const rolesById = new Map(allRoles.map((role) => [role.id, role]));
   const roleNames = new Map(allRoles.map((role) => [role.id, role.name]));
-  const unitNames = new Map((units.ok ? units.data : []).map((unit) => [unit.id, unit.name]));
+  const unitNames = new Map(allUnits.map((unit) => [unit.id, unit.name]));
   const assignmentsByAccount = new Map<string, RoleAssignment[]>();
   for (const assignment of allAssignments) {
     const list = assignmentsByAccount.get(assignment.accountId) ?? [];
@@ -106,15 +138,11 @@ export default async function EmployeesPage({ searchParams }: Props) {
           <p className="mb-3 text-sm text-text-secondary">
             Osoba dostanie e-mail z linkiem ważnym 7 dni i ustawi hasło. Adres musi być w zweryfikowanej domenie firmy.
           </p>
-          <form method="post" action="/api/invitations" className="grid gap-3 sm:grid-cols-3">
-            <IdempotencyField />
-            <TextField name="email" type="email" label="E-mail" required autoComplete="off" placeholder="jan@acme.pl" />
-            <TextField name="firstName" label="Imię" required autoComplete="off" />
-            <TextField name="lastName" label="Nazwisko" required autoComplete="off" />
-            <Button type="submit" variant="primary" className="self-start sm:col-span-3">
-              Wyślij zaproszenie
-            </Button>
-          </form>
+          <InviteForm
+            options={inviteOptions}
+            companyDefaultSchedule={companyDefaultSchedule}
+            initialIdempotencyKey={crypto.randomUUID()}
+          />
         </Card>
       )}
 
@@ -183,6 +211,17 @@ export default async function EmployeesPage({ searchParams }: Props) {
               const personAssignments = employee.accountId
                 ? sortAssignmentsForPerson(assignmentsByAccount.get(employee.accountId) ?? [], roleNames)
                 : [];
+              const personAccesses = employee.accountId ? (accessesByAccount.get(employee.accountId) ?? []) : [];
+              const validRoleProducts = new Set(
+                personAccesses
+                  .filter((item) => hasValidProductRole(personAssignments, rolesById, item.product))
+                  .map((item) => item.product),
+              );
+              const showEmployeeApps =
+                canManageAppAccess &&
+                employee.accountId !== null &&
+                employee.status !== "ANONYMIZED" &&
+                (employee.accountStatus === "ACTIVE" || employee.accountStatus === "INVITED");
               return (
                 <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="text-sm">
@@ -226,6 +265,18 @@ export default async function EmployeesPage({ searchParams }: Props) {
                         Zaproś
                       </Button>
                     </form>
+                  )}
+                  {showEmployeeApps && employee.accountId && (
+                    <EmployeeApps
+                      employeeName={`${employee.firstName} ${employee.lastName}`}
+                      accountId={employee.accountId}
+                      canGrantNew={employee.status === "ACTIVE"}
+                      isSignedInOwner={isOwner && employee.accountId === currentPerson.accountId}
+                      accesses={personAccesses}
+                      activeCompanyProducts={activeCompanyProducts}
+                      canViewRoles={canViewRoles}
+                      validRoleProducts={validRoleProducts}
+                    />
                   )}
                   {canViewRoles && employee.accountId && (
                     <details className="w-full pt-1">

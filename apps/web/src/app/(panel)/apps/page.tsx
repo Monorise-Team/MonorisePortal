@@ -1,7 +1,7 @@
 import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, ProductIcon, Select } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
-import { hasActiveAccount, namesByAccount } from "@/lib/employees";
+import { canReceiveAccess, employeeOptionLabel, namesByAccount } from "@/lib/employees";
 import { isProductSlug, productLabel } from "@/lib/products";
 import { load, requirePageSession } from "@/server/page";
 
@@ -27,8 +27,8 @@ export default async function AppsPage({ searchParams }: Props) {
     load(() => core.listEmployees({ query: { limit: 100 } })),
   ]);
   const allEmployees = employees.ok ? employees.data.items : [];
-  // Do wyboru tylko aktywne konta; imiona przy nadanych dostępach także dla pozostałych
-  const people = allEmployees.filter(hasActiveAccount);
+  // Do wyboru aktywne i zaproszone konta; imiona przy nadanych dostępach także dla pozostałych
+  const people = allEmployees.filter(canReceiveAccess);
   const nameOf = namesByAccount(allEmployees);
   const active = access.ok ? access.data.items.filter((item) => item.status === "ACTIVE") : [];
 
@@ -122,7 +122,7 @@ export default async function AppsPage({ searchParams }: Props) {
                           </option>
                           {candidates.map((employee) => (
                             <option key={employee.id} value={employee.accountId}>
-                              {employee.firstName} {employee.lastName}
+                              {employeeOptionLabel(employee)}
                             </option>
                           ))}
                         </Select>

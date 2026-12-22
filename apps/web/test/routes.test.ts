@@ -652,6 +652,87 @@ describe("trasy formularzy Portalu", () => {
       );
       expectRedirect(res, "/employees", { error: "EMAIL_DOMAIN_NOT_ALLOWED" }, "Domena nie jest zweryfikowana");
     });
+
+    it("przekazuje pełne ciało jednoetapowego zaproszenia do Core", async () => {
+      const res = await createInvitationPost(
+        post(
+          "/api/invitations",
+          formOf([
+            ["email", "jan@acme.test"],
+            ["firstName", "Jan"],
+            ["lastName", "Kowalski"],
+            ["idempotencyKey", UUID_3],
+            ["unitIds", UUID_1],
+            ["workScheduleMode", "custom"],
+            ["workSchedule.day.1", "8"],
+            ["apps", "timotime"],
+            ["role.timotime", UUID_2],
+            ["scope.timotime", `unit:${UUID_1}`],
+          ]),
+        ),
+      );
+      expect(fakeCore.createInvitation).toHaveBeenCalledWith({
+        body: {
+          email: "jan@acme.test",
+          firstName: "Jan",
+          lastName: "Kowalski",
+          unitIds: [UUID_1],
+          workSchedule: { 1: 480 },
+          apps: ["timotime"],
+          roleAssignments: [{ roleId: UUID_2, scopeType: "UNIT", scopeId: UUID_1 }],
+        },
+        headers: { "Idempotency-Key": UUID_3 },
+      });
+      expectRedirect(res, "/employees", { ok: "invited" });
+    });
+
+    it("zwraca JSON przy Accept: application/json dla sukcesu, błędów Core i braku sesji", async () => {
+      const jsonPost = (body: FormData) =>
+        new Request("http://portal.localhost:3400/api/invitations", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body,
+        });
+
+      const okRes = await createInvitationPost(
+        jsonPost(formOf({ email: "jan@acme.test", firstName: "Jan", lastName: "Kowalski", idempotencyKey: UUID_3 })),
+      );
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get("Set-Cookie")).toBeNull();
+      await expect(okRes.json()).resolves.toEqual({ ok: true, location: "/employees?ok=invited" });
+
+      fakeCore.createInvitation.mockRejectedValueOnce(
+        new CoreApiError({
+          status: 403,
+          code: "PERMISSION_DENIED",
+          message: "Brak uprawnień",
+          details: [{ field: "roleAssignments", message: "Nie możesz nadać tej roli w wybranym zakresie." }],
+          requestId: "req-2",
+        }),
+      );
+      const errRes = await createInvitationPost(
+        jsonPost(formOf({ email: "jan@acme.test", firstName: "Jan", lastName: "Kowalski" })),
+      );
+      expect(errRes.status).toBe(403);
+      expect(errRes.headers.get("Set-Cookie")).toBeNull();
+      await expect(errRes.json()).resolves.toEqual({
+        ok: false,
+        error: "PERMISSION_DENIED",
+        message: "Role: Nie możesz nadać tej roli w wybranym zakresie.",
+      });
+
+      authState.unauthenticated = true;
+      const unauthRes = await createInvitationPost(
+        jsonPost(formOf({ email: "jan@acme.test", firstName: "Jan", lastName: "Kowalski" })),
+      );
+      expect(unauthRes.status).toBe(401);
+      await expect(unauthRes.json()).resolves.toEqual({
+        ok: false,
+        error: "UNAUTHENTICATED",
+        message: "Sesja wygasła. Zaloguj się ponownie.",
+        location: "/api/auth/sign-in?returnTo=%2Femployees",
+      });
+    });
   });
 
   describe("POST /api/invitations/[invitationId]/resend i revoke", () => {
@@ -1300,6 +1381,24 @@ describe("trasy formularzy Portalu", () => {
         params: Promise.resolve({ appAccessId: UUID_1 }),
       });
       expectRedirect(err, "/apps", { error: "NOT_FOUND" }, "Nie znaleziono dostępu");
+    });
+
+    it("wraca na /employees przy back=/employees i ignoruje obce adresy", async () => {
+      const granted = await grantAppAccessPost(
+        post("/api/app-access", formOf({ accountId: UUID_1, product: "timotime", back: "/employees" })),
+      );
+      expectRedirect(granted, "/employees", { ok: "access-granted" });
+
+      const revoked = await revokeAppAccessPost(
+        post(`/api/app-access/${UUID_1}/revoke`, formOf({ back: "/employees" })),
+        { params: Promise.resolve({ appAccessId: UUID_1 }) },
+      );
+      expectRedirect(revoked, "/employees", { ok: "access-revoked" });
+
+      const untrusted = await grantAppAccessPost(
+        post("/api/app-access", formOf({ accountId: UUID_1, product: "timotime", back: "https://zly.example" })),
+      );
+      expectRedirect(untrusted, "/apps", { ok: "access-granted" });
     });
   });
 
