@@ -31,6 +31,10 @@ Portal ukrywa formularze tam, gdzie z góry wiadomo, że nie da się wykonać ak
 | Dziennik zdarzeń (odczyt)                                                                         | `core.audit.read` w całej firmie albo właściciel                                                |
 | Ustawienia powiadomień e-mail (własne konto)                                                      | Zalogowane konto w bieżącej firmie (bez dodatkowych uprawnień administratora)                   |
 
+## Przełącznik aplikacji
+
+Obok nazwy firmy na górze paska bocznego jest siatka kafli z aplikacjami, z których osoba może korzystać (ADR-0118, `AppSwitcher` z `@monorise-team/ui`). Lista pochodzi z `GET /core/v1/me` (`apps`), a adresy z `@monorise-team/config/apps`: lokalne dla `*.localhost`, produkcyjne dla `portal.monorise.studio`. Link prowadzi przez logowanie aplikacji z `login_hint`, więc osoba zostaje na tym samym koncie. W środowisku podglądu adresów aplikacji jeszcze nie ma, więc przełącznik się nie pokazuje. Nie pokazuje się też, gdy osoba ma tylko Portal.
+
 ## Skróty klawiszowe
 
 - `⌘K` / `Ctrl+K` — paleta poleceń
