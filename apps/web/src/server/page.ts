@@ -3,6 +3,7 @@ import type { Session } from "@monorise-team/auth/next";
 import { CoreApiError, CoreApiUnavailableError, type CoreClient } from "@monorise-team/sdk";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getAuth } from "./auth";
 import { coreFor } from "./core";
 
@@ -32,3 +33,12 @@ export async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
     throw error;
   }
 }
+
+/**
+ * Zużycie zasobów firmy (ADR-0121), raz na wyświetlenie strony. Core odpowiada tylko Ownerowi i osobom zarządzającym
+ * firmą, więc ten sam odczyt decyduje, czy pokazać sekcję „Miejsce na pliki”.
+ */
+export const loadOrganizationUsage = cache(async () => {
+  const { core } = await requirePageSession();
+  return load(() => core.getOrganizationUsage());
+});

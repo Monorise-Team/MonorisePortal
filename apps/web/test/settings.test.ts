@@ -1,21 +1,38 @@
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config";
-import { SETTINGS_SECTIONS, isSettingsPathname, resolveSettingsSection, settingsHrefFor } from "../src/lib/settings";
+import {
+  SETTINGS_SECTIONS,
+  isSettingsPathname,
+  resolveSettingsSection,
+  settingsHrefFor,
+  visibleSettingsSections,
+} from "../src/lib/settings";
 
 describe("sekcje ustawień Portalu", () => {
-  it("zaczynają się od Wyglądu, a sekcja całej firmy jest ostatnia", () => {
+  it("zaczynają się od Wyglądu, a sekcje całej firmy są ostatnie", () => {
     expect(SETTINGS_SECTIONS.map((section) => [section.label, section.href])).toEqual([
       ["Wygląd", "/settings"],
       ["Powiadomienia", "/settings/notifications"],
       ["Dni wolne", "/settings/days-off"],
+      ["Miejsce na pliki", "/settings/storage"],
     ]);
     expect(settingsHrefFor("nieznana")).toBe("/settings");
+  });
+
+  it("pokazują „Miejsce na pliki” tylko osobom zarządzającym firmą", () => {
+    expect(visibleSettingsSections(true).map((section) => section.id)).toContain("storage");
+    expect(visibleSettingsSections(false).map((section) => section.id)).toEqual([
+      "appearance",
+      "notifications",
+      "days-off",
+    ]);
   });
 
   it("rozpoznaje sekcję ze ścieżki, a nieznana wraca do Wyglądu", () => {
     expect(resolveSettingsSection("/settings")).toBe("appearance");
     expect(resolveSettingsSection("/settings/notifications")).toBe("notifications");
     expect(resolveSettingsSection("/settings/days-off")).toBe("days-off");
+    expect(resolveSettingsSection("/settings/storage")).toBe("storage");
     expect(resolveSettingsSection("/settings/nieznana")).toBe("appearance");
   });
 

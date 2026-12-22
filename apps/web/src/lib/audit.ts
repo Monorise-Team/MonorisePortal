@@ -36,6 +36,8 @@ export const AUDIT_PAGE_LIMIT = 50;
 export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "organization.owner.transferred": "Przekazano rolę właściciela firmy",
   "organization.updated": "Zaktualizowano dane firmy",
+  "organization.limit.set": "Zmieniono limit miejsca na pliki",
+  "organization.limit.reset": "Przywrócono domyślny limit miejsca na pliki",
   "organization.domain.added": "Dodano domenę firmy",
   "organization.domain.verified": "Zweryfikowano domenę firmy",
   "organization.domain.removed": "Usunięto domenę firmy",
@@ -71,6 +73,7 @@ export const AUDIT_RESOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
   employee: "Pracownik",
   account: "Konto",
   organization_domain: "Domena firmy",
+  organization_limit: "Limit firmy",
   invitation: "Zaproszenie",
   unit: "Jednostka",
   unit_member: "Członkostwo w jednostce",

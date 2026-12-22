@@ -36,10 +36,10 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { SETTINGS_PATH, SETTINGS_SECTIONS, isSettingsPathname } from "@/lib/settings";
+import { SETTINGS_PATH, isSettingsPathname, visibleSettingsSections } from "@/lib/settings";
 import { switchAccountHref } from "@/lib/switch-account";
 import type { AppLinks } from "@/server/app-links";
-import { SETTINGS_SECTION_ICONS } from "./SettingsNavigation";
+import { SETTINGS_SECTION_ICONS, StorageAccessContext } from "./SettingsNavigation";
 
 interface Section {
   id: string;
@@ -75,21 +75,27 @@ const SETTINGS_ENTRY: Section = {
   keywords: ["ustawienia", "opcje", "settings"],
 };
 
-const SETTINGS_PALETTE_SECTIONS: readonly Section[] = SETTINGS_SECTIONS.map((section) => ({
-  id: `settings-${section.id}`,
-  href: section.href,
-  label: section.label,
-  icon: SETTINGS_SECTION_ICONS[section.id],
-  shortcut: section.shortcut,
-}));
-
-const GO_SETTINGS_SECTIONS: readonly Section[] = [SETTINGS_ENTRY, ...SETTINGS_PALETTE_SECTIONS];
+/** „Ustawienia” i ich sekcje w palecie poleceń, skrótach `g …` i oknie pomocy. */
+function goSettingsSections(canSeeStorage: boolean): readonly Section[] {
+  return [
+    SETTINGS_ENTRY,
+    ...visibleSettingsSections(canSeeStorage).map((section) => ({
+      id: `settings-${section.id}`,
+      href: section.href,
+      label: section.label,
+      icon: SETTINGS_SECTION_ICONS[section.id],
+      shortcut: section.shortcut,
+    })),
+  ];
+}
 
 interface PanelShellProps {
   organizationName: string;
   personName: string | null;
   isOwner: boolean;
   canReadAudit: boolean;
+  /** Czy pokazać „Miejsce na pliki” w Ustawieniach (Owner i osoby zarządzające firmą). */
+  canSeeStorage: boolean;
   /** Aplikacje osoby z `GET /core/v1/me`; `null`, gdy Core nie odpowiedział (wtedy bez przełącznika). */
   apps: AppSwitcherApps | null;
   /** Adresy pozostałych aplikacji, policzone na serwerze. */
@@ -117,6 +123,7 @@ function ShellContent({
   personName,
   isOwner,
   canReadAudit,
+  canSeeStorage,
   apps,
   appLinks,
   children,
@@ -128,6 +135,7 @@ function ShellContent({
   const signOutForm = useRef<HTMLFormElement>(null);
 
   const visibleSections = useMemo(() => (canReadAudit ? [...SECTIONS, AUDIT_SECTION] : [...SECTIONS]), [canReadAudit]);
+  const settingsSections = useMemo(() => goSettingsSections(canSeeStorage), [canSeeStorage]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -143,7 +151,7 @@ function ShellContent({
   };
 
   useHotkeys(
-    [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
+    [...visibleSections, ...settingsSections].map((section) => ({
       shortcut: section.shortcut,
       handler: () => go(section.href),
     })),
@@ -154,7 +162,7 @@ function ShellContent({
       {
         id: "go",
         label: "Przejdź do",
-        items: [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
+        items: [...visibleSections, ...settingsSections].map((section) => ({
           id: section.id,
           label: section.label,
           icon: section.icon,
@@ -281,7 +289,9 @@ function ShellContent({
 
       {/* `relative`: ukryte etykiety (`sr-only`, pozycja absolutna) zostają w przewijanym obszarze, a nie wydłużają strony */}
       <Card surface="reading" className="relative min-w-0 flex-1 overflow-y-auto">
-        <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">{children}</main>
+        <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
+          <StorageAccessContext.Provider value={canSeeStorage}>{children}</StorageAccessContext.Provider>
+        </main>
       </Card>
 
       <CommandPalette
@@ -305,7 +315,7 @@ function ShellContent({
           },
           {
             category: "Przejdź do",
-            items: [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
+            items: [...visibleSections, ...settingsSections].map((section) => ({
               label: section.label,
               shortcut: section.shortcut,
             })),
@@ -331,7 +341,7 @@ function SidebarHeader({
   isOwner,
   apps,
   appLinks,
-}: Omit<PanelShellProps, "children" | "canReadAudit">) {
+}: Omit<PanelShellProps, "children" | "canReadAudit" | "canSeeStorage">) {
   const { collapsed } = useSidebar();
   const switcher = apps && (
     <AppSwitcher
