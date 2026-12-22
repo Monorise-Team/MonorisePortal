@@ -17,19 +17,9 @@ export default async function NotificationsPage({ searchParams }: Props) {
     readNotice(ok, error),
   ]);
 
-  return (
-    <>
-      <h1 className="text-xl font-semibold text-text-primary">Powiadomienia</h1>
-      <p className="text-sm text-text-secondary">
-        Wybierz, które wiadomości e-mail z aplikacji Monorise chcesz dostawać. Zmiany dotyczą tylko Twojego konta w tej
-        firmie.
-      </p>
+  if (!preferences.ok) {
+    return <Banner tone="danger" message={messageFor(LOAD_MESSAGES, preferences.code) ?? preferences.code} />;
+  }
 
-      {!preferences.ok ? (
-        <Banner tone="danger" message={messageFor(LOAD_MESSAGES, preferences.code) ?? preferences.code} />
-      ) : (
-        <NotificationPreferences initialPreferences={preferences.data} initialFeedback={initialFeedback} />
-      )}
-    </>
-  );
+  return <NotificationPreferences initialPreferences={preferences.data} initialFeedback={initialFeedback} />;
 }

@@ -30,7 +30,7 @@ function jsonError(request: Request, status: number, code: string, message: stri
 /** Zmiana ustawienia kategorii powiadomień przez formularz HTML bez JavaScriptu (`POST` -> `303`). */
 export const POST = async (request: Request, { params }: { params: Promise<{ category: string }> }) => {
   const { category } = await params;
-  return formAction("/notifications", async ({ core, form }) => {
+  return formAction("/settings/notifications", async ({ core, form }) => {
     const validCategory = parseNotificationCategory(category);
     if (!validCategory) throw new InvalidForm("category");
     const enabled = parseEnabledFormValue(form.get("enabled"));

@@ -31,48 +31,66 @@ import {
   Network,
   Palette,
   ScrollText,
+  Settings,
   ShieldCheck,
   UserPlus,
   Users,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { SETTINGS_PATH, SETTINGS_SECTIONS, isSettingsPathname, type SettingsSectionId } from "@/lib/settings";
 import { switchAccountHref } from "@/lib/switch-account";
 import type { AppLinks } from "@/server/app-links";
 
 interface Section {
+  id: string;
   href: string;
   label: string;
   icon: ReactNode;
   shortcut: string;
+  keywords?: string[];
 }
 
 const SECTIONS: readonly Section[] = [
-  { href: "/", label: "Firma", icon: <Building2 size={16} />, shortcut: "g f" },
-  { href: "/settings/days-off", label: "Dni wolne", icon: <CalendarDays size={16} />, shortcut: "g k" },
-  { href: "/employees", label: "Pracownicy", icon: <Users size={16} />, shortcut: "g p" },
-  { href: "/structure", label: "Struktura", icon: <Network size={16} />, shortcut: "g s" },
-  { href: "/roles", label: "Role", icon: <ShieldCheck size={16} />, shortcut: "g r" },
-  { href: "/apps", label: "Aplikacje", icon: <AppWindow size={16} />, shortcut: "g a" },
+  { id: "/", href: "/", label: "Firma", icon: <Building2 size={16} />, shortcut: "g f" },
+  { id: "/employees", href: "/employees", label: "Pracownicy", icon: <Users size={16} />, shortcut: "g p" },
+  { id: "/structure", href: "/structure", label: "Struktura", icon: <Network size={16} />, shortcut: "g s" },
+  { id: "/roles", href: "/roles", label: "Role", icon: <ShieldCheck size={16} />, shortcut: "g r" },
+  { id: "/apps", href: "/apps", label: "Aplikacje", icon: <AppWindow size={16} />, shortcut: "g a" },
 ];
 
 const AUDIT_SECTION: Section = {
+  id: "/audit",
   href: "/audit",
   label: "Dziennik",
   icon: <ScrollText size={16} />,
   shortcut: "g d",
 };
 
-const NOTIFICATIONS: Section = {
-  href: "/notifications",
-  label: "Powiadomienia",
-  icon: <Bell size={16} />,
-  shortcut: "g n",
+const SETTINGS_ENTRY: Section = {
+  id: "settings",
+  href: SETTINGS_PATH,
+  label: "Ustawienia",
+  icon: <Settings size={16} />,
+  shortcut: "g o",
+  keywords: ["ustawienia", "opcje", "settings"],
 };
 
-const SETTINGS: Section = { href: "/settings", label: "Wygląd", icon: <Palette size={16} />, shortcut: "g w" };
+const SETTINGS_SECTION_ICONS: Record<SettingsSectionId, ReactNode> = {
+  appearance: <Palette size={16} />,
+  notifications: <Bell size={16} />,
+  "days-off": <CalendarDays size={16} />,
+};
 
-const PERSONAL_SECTIONS: readonly Section[] = [NOTIFICATIONS, SETTINGS];
+const SETTINGS_PALETTE_SECTIONS: readonly Section[] = SETTINGS_SECTIONS.map((section) => ({
+  id: `settings-${section.id}`,
+  href: section.href,
+  label: section.label,
+  icon: SETTINGS_SECTION_ICONS[section.id],
+  shortcut: section.shortcut,
+}));
+
+const GO_SETTINGS_SECTIONS: readonly Section[] = [SETTINGS_ENTRY, ...SETTINGS_PALETTE_SECTIONS];
 
 interface PanelShellProps {
   organizationName: string;
@@ -118,8 +136,11 @@ function ShellContent({
 
   const visibleSections = useMemo(() => (canReadAudit ? [...SECTIONS, AUDIT_SECTION] : [...SECTIONS]), [canReadAudit]);
 
-  const isActive = (href: string) =>
-    href === "/" || href === "/settings" ? pathname === href : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === SETTINGS_PATH) return isSettingsPathname(pathname);
+    return pathname.startsWith(href);
+  };
   const go = (href: string) => router.push(href);
   const navigate = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     // Zwykły link działa bez JavaScriptu; z JavaScriptem przejście bez przeładowania strony
@@ -129,7 +150,7 @@ function ShellContent({
   };
 
   useHotkeys(
-    [...visibleSections, ...PERSONAL_SECTIONS].map((section) => ({
+    [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
       shortcut: section.shortcut,
       handler: () => go(section.href),
     })),
@@ -140,11 +161,12 @@ function ShellContent({
       {
         id: "go",
         label: "Przejdź do",
-        items: [...visibleSections, ...PERSONAL_SECTIONS].map((section) => ({
-          id: section.href,
+        items: [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
+          id: section.id,
           label: section.label,
           icon: section.icon,
           shortcut: section.shortcut,
+          keywords: section.keywords,
           onSelect: () => go(section.href),
         })),
       },
@@ -223,16 +245,13 @@ function ShellContent({
         aria-label="Sekcje panelu"
         footer={
           <div className="flex flex-col gap-1">
-            {PERSONAL_SECTIONS.map((section) => (
-              <SidebarLink
-                key={section.href}
-                href={section.href}
-                icon={section.icon}
-                label={section.label}
-                active={isActive(section.href)}
-                onClick={navigate(section.href)}
-              />
-            ))}
+            <SidebarLink
+              href={SETTINGS_ENTRY.href}
+              icon={SETTINGS_ENTRY.icon}
+              label={SETTINGS_ENTRY.label}
+              active={isActive(SETTINGS_ENTRY.href)}
+              onClick={navigate(SETTINGS_ENTRY.href)}
+            />
             <SidebarItem
               type="button"
               icon={<ArrowLeftRight size={16} />}
@@ -293,7 +312,7 @@ function ShellContent({
           },
           {
             category: "Przejdź do",
-            items: [...visibleSections, ...PERSONAL_SECTIONS].map((section) => ({
+            items: [...visibleSections, ...GO_SETTINGS_SECTIONS].map((section) => ({
               label: section.label,
               shortcut: section.shortcut,
             })),

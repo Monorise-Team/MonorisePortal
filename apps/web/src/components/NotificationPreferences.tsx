@@ -49,7 +49,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
 
     if (!outcome.ok) {
       if (outcome.unauthenticated) {
-        window.location.assign("/api/auth/sign-in?returnTo=/notifications");
+        window.location.assign("/api/auth/sign-in?returnTo=/settings/notifications");
         return;
       }
       setFeedback({ tone: "danger", message: outcome.message });

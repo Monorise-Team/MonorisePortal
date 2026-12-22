@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Znaczek trybu deweloperskiego w prawym dolnym rogu, żeby nie zasłaniał przycisku zwijania paska bocznego
   devIndicators: { position: "bottom-right" },
+  async redirects() {
+    return [{ source: "/notifications", destination: "/settings/notifications", permanent: false }];
+  },
   async headers() {
     return [
       {
