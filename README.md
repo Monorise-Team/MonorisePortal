@@ -5,13 +5,12 @@ Panel klienta Monorise (`portal.monorise.studio`): Owner i administratorzy firmy
 ## Ekrany pierwszej wersji
 
 - **Firma** (`/`) — nazwa i stan firmy, zmiana nazwy firmy, strefa czasowa i domyślny wymiar pracy firmy, lista domen e-mail ze statusem weryfikacji, dodawanie domen, instrukcja rekordu DNS TXT ze sprawdzaniem DNS (lokalnie także „Potwierdź bez DNS”), zmiana głównej domeny, usuwanie niegłównych domen, karta „Bezpieczeństwo logowania” z przełącznikiem „Wymagaj MFA od wszystkich” (ADR-0117; zmienia tylko właściciel, pozostali widzą stan) oraz przekazanie roli właściciela innej osobie z aktywnym kontem.
-- **Dni wolne** (`/settings/days-off`) — wspólny kalendarz polskich świąt ustawowych i dni wolnych wyznaczonych przez firmę z przełącznikiem bieżącego i kolejnego roku, podpowiedzią o świętach przypadających w sobotę (art. 130 § 2 KP) oraz dodawaniem i usuwaniem dni wolnych firmy.
 - **Pracownicy** (`/employees`) — lista pracowników z ich statusem, informacją o koncie i skrótem wymiaru pracy, edycja danych pracownika (imię, nazwisko, stanowisko, wymiar pracy z gotowymi ustawieniami i przeliczeniem etatu oraz służbowy e-mail dla osób bez konta), wyłączanie i ponowne włączanie kont logowania, stan drugiego składnika logowania („MFA włączone”, „bez MFA — wymagane”, „bez MFA”) i „Zresetuj MFA” z potwierdzeniem (osoba dostaje e-mail i ustawia MFA od nowa), włączanie i odbieranie dostępu do aplikacji firmy także dla zaproszonych osób (z oznaczeniem „bez roli”), oczekujące zaproszenia ze stanem wysyłki e-maila (w kolejce, ponawiana wysyłka, wysłane z godziną albo błąd wysyłki z podpowiedzią), ich ponowne wysłanie i cofnięcie oraz jednoetapowe zapraszanie nowych osób (od razu z działem, wymiarem pracy, aplikacjami i rolami) lub pracowników bez konta.
 - **Struktura** (`/structure` i `/structure/[unitId]`) — drzewo oddziałów, działów i zespołów, dodawanie jednostek, zmiana nazwy, przypisywanie członków i kierowników oraz archiwizacja jednostki.
 - **Role** (`/roles` i `/roles/[roleId]`) — gotowe role Core i produktów oraz własne role firmy, tworzenie kopii roli, zmiana nazwy, opisu i uprawnień własnej roli, przypisywanie (także osobom z wysłanym zaproszeniem) i odbieranie ról w firmie albo w wybranej jednostce oraz archiwizacja własnej roli.
 - **Aplikacje** (`/apps`) — aktywne i historyczne uprawnienia firmy do produktów (np. TimoTime) oraz nadawanie i odbieranie dostępu pracownikom z aktywnym lub zaproszonym kontem.
 - **Dziennik** (`/audit`) — dziennik zdarzeń firmy od najnowszych z filtrowaniem (osoba, zdarzenie, typ zasobu, zakres dat), rozwijanymi szczegółami (`metadata` oczyszczone przez Core) i stronicowaniem kursorem.
-- **Powiadomienia** (`/notifications`): ustawienia powiadomień e-mail zalogowanej osoby pogrupowane według produktów oraz grupy „Konto i bezpieczeństwo”, z włączaniem i wyłączaniem opcjonalnych kategorii oraz zablokowanymi wiadomościami o logowaniu i bezpieczeństwie.
+- **Ustawienia** (`/settings`) — jedno miejsce z trzema sekcjami: **Wygląd** (`/settings`, lokalne ustawienia motywu i tła w przeglądarce), **Powiadomienia** (`/settings/notifications`, ustawienia powiadomień e-mail zalogowanej osoby pogrupowane według produktów oraz grupy „Konto i bezpieczeństwo”, z włączaniem i wyłączaniem opcjonalnych kategorii oraz zablokowanymi wiadomościami o logowaniu i bezpieczeństwie; stary adres `/notifications` przekierowuje tutaj) oraz **Dni wolne** (`/settings/days-off`, wspólny kalendarz polskich świąt ustawowych i dni wolnych wyznaczonych przez firmę z przełącznikiem bieżącego i kolejnego roku, podpowiedzią o świętach przypadających w sobotę z art. 130 § 2 KP oraz dodawaniem i usuwaniem dni wolnych firmy).
 
 ## Co jest potrzebne do zmiany
 
@@ -39,7 +38,7 @@ Obok nazwy firmy na górze paska bocznego jest siatka kafli z aplikacjami, z kt�
 
 - `⌘K` / `Ctrl+K` — paleta poleceń
 - `Shift+?` — podgląd skrótów klawiszowych
-- `g f` — Firma, `g k` — Dni wolne, `g p` — Pracownicy, `g s` — Struktura, `g r` — Role, `g a` — Aplikacje, `g d` — Dziennik (gdy osoba ma dostęp), `g n` — Powiadomienia, `g w` — Wygląd
+- `g f` — Firma, `g p` — Pracownicy, `g s` — Struktura, `g r` — Role, `g a` — Aplikacje, `g d` — Dziennik (gdy osoba ma dostęp), `g o` — Ustawienia, `g w` — Wygląd, `g n` — Powiadomienia, `g k` — Dni wolne
 
 ## Jak działa sesja
 

@@ -1,0 +1,58 @@
+import { DAYS_OFF_PATH } from "./calendar";
+
+export const SETTINGS_PATH = "/settings";
+export const SETTINGS_NOTIFICATIONS_PATH = "/settings/notifications";
+
+export type SettingsSectionId = "appearance" | "notifications" | "days-off";
+
+export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "appearance";
+
+export interface SettingsSectionMeta {
+  id: SettingsSectionId;
+  href: string;
+  label: string;
+  description: string;
+  shortcut: string;
+}
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
+  {
+    id: "appearance",
+    href: SETTINGS_PATH,
+    label: "Wygląd",
+    description: "Tylko dla Ciebie, w tej przeglądarce. Zmiany działają od razu.",
+    shortcut: "g w",
+  },
+  {
+    id: "notifications",
+    href: SETTINGS_NOTIFICATIONS_PATH,
+    label: "Powiadomienia",
+    description:
+      "Tylko dla Ciebie w tej firmie. Wybierz, które wiadomości e-mail z aplikacji Monorise chcesz dostawać.",
+    shortcut: "g n",
+  },
+  {
+    id: "days-off",
+    href: DAYS_OFF_PATH,
+    label: "Dni wolne",
+    description:
+      "Dla całej firmy. Święta ustawowe i dni wolne wyznaczone przez firmę, które obowiązują we wszystkich aplikacjach Monorise.",
+    shortcut: "g k",
+  },
+];
+
+export function settingsHrefFor(id: string): string {
+  return SETTINGS_SECTIONS.find((section) => section.id === id)?.href ?? SETTINGS_PATH;
+}
+
+/** Sekcja „Ustawień” dla ścieżki z `usePathname()`; nieznana ścieżka to „Wygląd”. */
+export function resolveSettingsSection(pathname: string): SettingsSectionId {
+  return (
+    SETTINGS_SECTIONS.find((section) => section.href !== SETTINGS_PATH && pathname.startsWith(section.href))?.id ??
+    DEFAULT_SETTINGS_SECTION
+  );
+}
+
+export function isSettingsPathname(pathname: string): boolean {
+  return pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
+}

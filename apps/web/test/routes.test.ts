@@ -1419,7 +1419,7 @@ describe("trasy formularzy Portalu", () => {
         path: { category: "timotime.reminders" },
         body: { enabled: false },
       });
-      expectRedirect(off, "/notifications", { ok: "notification-disabled" });
+      expectRedirect(off, "/settings/notifications", { ok: "notification-disabled" });
 
       const on = await updateNotificationPreferencePost(
         post("/api/notifications/kivotasks.assignments", formOf({ enabled: "true" })),
@@ -1429,7 +1429,7 @@ describe("trasy formularzy Portalu", () => {
         path: { category: "kivotasks.assignments" },
         body: { enabled: true },
       });
-      expectRedirect(on, "/notifications", { ok: "notification-enabled" });
+      expectRedirect(on, "/settings/notifications", { ok: "notification-enabled" });
     });
 
     it("POST odrzuca błędną kategorię lub wartość enabled oraz przekazuje 422 z Core", async () => {
@@ -1437,13 +1437,13 @@ describe("trasy formularzy Portalu", () => {
         post("/api/notifications/..%2Fx", formOf({ enabled: "false" })),
         { params: Promise.resolve({ category: "../x" }) },
       );
-      expectRedirect(badCategory, "/notifications", { error: "VALIDATION_FAILED" });
+      expectRedirect(badCategory, "/settings/notifications", { error: "VALIDATION_FAILED" });
 
       const badEnabled = await updateNotificationPreferencePost(
         post("/api/notifications/timotime.reminders", formOf({ enabled: "maybe" })),
         { params: Promise.resolve({ category: "timotime.reminders" }) },
       );
-      expectRedirect(badEnabled, "/notifications", { error: "VALIDATION_FAILED" });
+      expectRedirect(badEnabled, "/settings/notifications", { error: "VALIDATION_FAILED" });
       expect(fakeCore.updateMyNotificationPreference).not.toHaveBeenCalled();
 
       const lockedMsg = "Nie można wyłączyć obowiązkowej kategorii powiadomień.";
@@ -1452,7 +1452,7 @@ describe("trasy formularzy Portalu", () => {
         post("/api/notifications/security", formOf({ enabled: "false" })),
         { params: Promise.resolve({ category: "security" }) },
       );
-      expectRedirect(locked, "/notifications", { error: "VALIDATION_FAILED" }, lockedMsg);
+      expectRedirect(locked, "/settings/notifications", { error: "VALIDATION_FAILED" }, lockedMsg);
     });
 
     it("PUT aktualizuje opcjonalną kategorię i zwraca kopertę JSON 200", async () => {

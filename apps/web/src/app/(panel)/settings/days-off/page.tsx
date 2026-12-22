@@ -53,23 +53,15 @@ export default async function DaysOffPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-text-primary">Dni wolne</h1>
-        <nav aria-label="Wybór roku" className="flex items-center gap-2">
-          {selectableYears.map((optionYear) => (
-            <Button key={optionYear} asChild size="sm" variant={optionYear === selectedYear ? "primary" : "outline"}>
-              <Link href={buildDaysOffHref(optionYear)} aria-current={optionYear === selectedYear ? "page" : undefined}>
-                {optionYear}
-              </Link>
-            </Button>
-          ))}
-        </nav>
-      </div>
-
-      <p className="text-sm text-text-secondary">
-        Wspólny kalendarz świąt ustawowych i dni wolnych wyznaczonych przez firmę. Dzień wolny firmy obowiązuje
-        wszystkich pracowników w aplikacjach Monorise.
-      </p>
+      <nav aria-label="Wybór roku" className="flex items-center gap-2">
+        {selectableYears.map((optionYear) => (
+          <Button key={optionYear} asChild size="sm" variant={optionYear === selectedYear ? "primary" : "outline"}>
+            <Link href={buildDaysOffHref(optionYear)} aria-current={optionYear === selectedYear ? "page" : undefined}>
+              {optionYear}
+            </Link>
+          </Button>
+        ))}
+      </nav>
 
       <Notice ok={ok} error={error} />
 
