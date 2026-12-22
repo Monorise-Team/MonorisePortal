@@ -334,7 +334,7 @@ function SidebarHeader({
     <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
       <AdaptiveMonoriseMark mark="monorise-portal" size={32} alt="" className="mt-0.5" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs uppercase tracking-wide text-text-tertiary">Monorise · panel firmy</p>
+        <p className="text-xs uppercase tracking-wide text-text-tertiary">Panel firmy</p>
         <p className="truncate text-sm font-semibold text-text-primary">{organizationName}</p>
         {personName && (
           <p className="truncate text-xs text-text-secondary">
