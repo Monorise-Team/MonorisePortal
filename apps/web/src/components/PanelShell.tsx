@@ -321,7 +321,14 @@ function SidebarHeader({
   appLinks,
 }: Omit<PanelShellProps, "children" | "canReadAudit">) {
   const { collapsed } = useSidebar();
-  const switcher = apps && <AppSwitcher apps={apps} current="portal" hrefFor={(app) => appLinks[app]} />;
+  const switcher = apps && (
+    <AppSwitcher
+      apps={apps}
+      current="portal"
+      hrefFor={(app) => appLinks[app]}
+      className={collapsed ? undefined : "-my-1.5"}
+    />
+  );
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-2 pt-3 pb-2">
@@ -334,7 +341,11 @@ function SidebarHeader({
     <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
       <AdaptiveMonoriseMark mark="monorise-portal" size={32} alt="" className="mt-0.5" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs uppercase tracking-wide text-text-tertiary">Monorise · panel firmy</p>
+        {/* Przełącznik tylko w pierwszym wierszu: nazwa firmy i osoba mają pełną szerokość */}
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs uppercase tracking-wide text-text-tertiary">Panel firmy</p>
+          {switcher}
+        </div>
         <p className="truncate text-sm font-semibold text-text-primary">{organizationName}</p>
         {personName && (
           <p className="truncate text-xs text-text-secondary">
@@ -343,7 +354,6 @@ function SidebarHeader({
           </p>
         )}
       </div>
-      {switcher}
     </div>
   );
 }
