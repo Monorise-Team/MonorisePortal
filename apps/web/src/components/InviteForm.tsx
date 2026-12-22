@@ -166,7 +166,9 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
       }
       if (!response.ok || !payload || !payload.ok) {
         setErrorMessage((payload && !payload.ok ? payload.message : undefined) ?? ERROR_MESSAGES.INTERNAL ?? null);
-        setIdempotencyKey(crypto.randomUUID());
+        // Odmowa: poprawiony formularz to nowe żądanie. Po błędzie serwera klucz zostaje, żeby ponowienie
+        // tego samego zaproszenia nie wykonało się dwa razy.
+        if (response.status < 500) setIdempotencyKey(crypto.randomUUID());
         return;
       }
 
@@ -183,8 +185,6 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
   return (
     <form method="post" action="/api/invitations" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <input type="hidden" name={IDEMPOTENCY_FIELD} value={idempotencyKey} />
-
-      {errorMessage && <Banner tone="danger" message={errorMessage} />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <TextField
@@ -216,7 +216,7 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
       </div>
 
       {hasUnitsSection && (
-        <fieldset className="flex flex-col gap-2 rounded-control border border-border-primary p-3">
+        <fieldset className="flex min-w-0 flex-col gap-2 rounded-control border border-border-primary p-3">
           <legend className="px-1 text-xs font-medium text-text-secondary">Dział</legend>
           <div className="flex flex-col gap-1.5">
             {options.units.map((unit) => (
@@ -243,7 +243,7 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
       {showAppsSection && (
         <fieldset
           disabled={hydrated && appsDisabledByUnit}
-          className="flex flex-col gap-3 rounded-control border border-border-primary p-3 disabled:opacity-60"
+          className="flex min-w-0 flex-col gap-3 rounded-control border border-border-primary p-3 disabled:opacity-60"
         >
           <legend className="px-1 text-xs font-medium text-text-secondary">Aplikacje i role</legend>
 
@@ -285,7 +285,7 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
                   </label>
 
                   {showRoleControls && (
-                    <div className="flex flex-col gap-2 pl-6">
+                    <div className="flex flex-col gap-2 sm:pl-6">
                       {app.roles.length > 0 && (
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div className="flex flex-col gap-1">
@@ -363,10 +363,7 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
                       )}
 
                       {hydrated && checked && !selectedRole && (
-                        <Banner
-                          tone="warning"
-                          message={`Bez roli ta osoba zobaczy w ${app.name} „Brak dostępu”. Wybierz rolę albo dodaj ją później na stronie „Role”.`}
-                        />
+                        <Banner tone="warning" message={`Bez roli ta osoba zobaczy w ${app.name} „Brak dostępu”.`} />
                       )}
                     </div>
                   )}
@@ -391,6 +388,9 @@ export function InviteForm({ options, companyDefaultSchedule, initialIdempotency
           />
         </div>
       </details>
+
+      {/* Nad przyciskiem, bo góra długiego formularza bywa poza ekranem */}
+      {errorMessage && <Banner tone="danger" message={errorMessage} />}
 
       <Button type="submit" variant="primary" disabled={submitting} className="self-start">
         {submitting ? "Wysyłanie…" : "Wyślij zaproszenie"}

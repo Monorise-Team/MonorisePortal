@@ -237,7 +237,7 @@ describe("uprawnienia i opcje formularza zaproszenia", () => {
     expect(opts.apps).toEqual([]);
   });
 
-  it("wykrywa ważną rolę produktu i bezpieczną ścieżkę powrotu z dostępu do aplikacji", () => {
+  it("wykrywa ważną rolę produktu i bezpieczną ścieżkę powrotu z dostępu do aplikacji", async () => {
     const now = new Date("2026-12-10T12:00:00.000Z");
     const rolesById = new Map(baseRoles.map((item) => [item.id, item]));
 
@@ -253,14 +253,11 @@ describe("uprawnienia i opcje formularza zaproszenia", () => {
     expect(hasValidProductRole([assignment({ roleId: ROLE_TT_ARCHIVED })], rolesById, "timotime", now)).toBe(false);
     expect(hasValidProductRole([assignment({ roleId: ROLE_KIVO_USER })], rolesById, "timotime", now)).toBe(false);
 
-    const backEmployees = new FormData();
-    backEmployees.set("back", "/employees");
-    expect(appAccessReturnPath(backEmployees)).toBe("/employees");
-
-    const backExternal = new FormData();
-    backExternal.set("back", "https://zly.example");
-    expect(appAccessReturnPath(backExternal)).toBe("/apps");
-
-    expect(appAccessReturnPath(new FormData())).toBe("/apps");
+    const returnPath = (body: BodyInit) =>
+      appAccessReturnPath(new Request("http://portal.localhost:3400/api/app-access", { method: "POST", body }));
+    expect(await returnPath(new URLSearchParams({ back: "/employees" }))).toBe("/employees");
+    expect(await returnPath(new URLSearchParams({ back: "https://zly.example" }))).toBe("/apps");
+    expect(await returnPath(new URLSearchParams())).toBe("/apps");
+    expect(await returnPath("to nie jest formularz")).toBe("/apps");
   });
 });

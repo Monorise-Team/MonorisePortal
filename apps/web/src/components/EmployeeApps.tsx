@@ -87,7 +87,7 @@ export function EmployeeApps({
                 }
                 required
                 defaultValue=""
-                className="min-w-48"
+                className="sm:min-w-48"
               >
                 <option value="" disabled>
                   Wybierz aplikację

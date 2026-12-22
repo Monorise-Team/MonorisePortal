@@ -248,7 +248,14 @@ export function hasValidProductRole(
   });
 }
 
-/** Dokąd wrócić po włączeniu albo odebraniu dostępu do aplikacji (tylko znane ścieżki). */
-export function appAccessReturnPath(form: FormData): string {
-  return form.get("back") === "/employees" ? "/employees" : "/apps";
+/**
+ * Dokąd wrócić po włączeniu albo odebraniu dostępu do aplikacji (tylko znane ścieżki). Czyta kopię żądania
+ * przed sprawdzeniem sesji, więc treść, która nie jest formularzem, daje ścieżkę domyślną zamiast błędu.
+ */
+export async function appAccessReturnPath(request: Request): Promise<string> {
+  const form = await request
+    .clone()
+    .formData()
+    .catch(() => null);
+  return form?.get("back") === "/employees" ? "/employees" : "/apps";
 }
