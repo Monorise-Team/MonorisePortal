@@ -60,6 +60,8 @@ const fakeCore = {
   grantAppAccess: vi.fn(),
   revokeAppAccess: vi.fn(),
   updateMyNotificationPreference: vi.fn(),
+  createDataExport: vi.fn(),
+  createDataExportDownload: vi.fn(),
 };
 
 vi.mock("@/server/auth", () => ({
@@ -101,6 +103,8 @@ import {
   POST as updateNotificationPreferencePost,
   PUT as updateNotificationPreferencePut,
 } from "@/app/api/notifications/[category]/route";
+import { POST as downloadDataExportPost } from "@/app/api/organization/data-exports/[exportId]/files/[fileId]/download/route";
+import { POST as createDataExportPost } from "@/app/api/organization/data-exports/route";
 import { POST as deleteDayOffPost } from "@/app/api/organization/days-off/[dayOffId]/delete/route";
 import { POST as createDayOffPost } from "@/app/api/organization/days-off/route";
 import { POST as deleteDomainPost } from "@/app/api/organization/domains/[domainId]/delete/route";
@@ -1026,6 +1030,44 @@ describe("trasy formularzy Portalu", () => {
         { error: "CONFLICT" },
         reason,
       );
+    });
+  });
+
+  describe("POST /api/organization/data-exports", () => {
+    const page = "/settings/data-export";
+    const download = (exportId: string, fileId: string) =>
+      downloadDataExportPost(post(`/api/organization/data-exports/${exportId}/files/${fileId}/download`), {
+        params: Promise.resolve({ exportId, fileId }),
+      });
+
+    it("zleca eksport z Idempotency-Key i pokazuje, od kiedy można zlecić następny", async () => {
+      const send = () =>
+        createDataExportPost(post("/api/organization/data-exports", formOf({ idempotencyKey: UUID_2 })));
+      expectRedirect(await send(), page, { ok: "data-export-created" });
+      expect(fakeCore.createDataExport).toHaveBeenCalledWith({ headers: { "Idempotency-Key": UUID_2 } });
+
+      const reason = "Kolejny eksport danych firmy możesz zlecić od 24 grudnia 2026 10:00.";
+      fakeCore.createDataExport.mockRejectedValueOnce(coreError("CONFLICT", reason, 409));
+      expectRedirect(await send(), page, { error: "CONFLICT" }, reason);
+    });
+
+    it("przekierowuje prosto na adres pliku, bez zmian w adresie i bez zapisu w pamięci przeglądarki", async () => {
+      const url = "https://files.example.test/exports/a.zip?X-Amz-Signature=abc%2B1&X-Amz-Expires=300";
+      fakeCore.createDataExportDownload.mockResolvedValueOnce({ url, expiresAt: "2026-12-23T10:05:00.000Z" });
+      const response = await download(UUID_1, UUID_2);
+      expect(fakeCore.createDataExportDownload).toHaveBeenCalledWith({ path: { exportId: UUID_1, fileId: UUID_2 } });
+      expect(response.status).toBe(303);
+      expect(response.headers.get("Location")).toBe(url);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+    });
+
+    it("wraca na stronę, gdy plik wygasł albo adres jest zły", async () => {
+      expectRedirect(await download("abc", UUID_2), page, { error: "VALIDATION_FAILED" });
+      expect(fakeCore.createDataExportDownload).not.toHaveBeenCalled();
+      const reason = "Nie znaleziono pliku eksportu";
+      fakeCore.createDataExportDownload.mockRejectedValueOnce(coreError("NOT_FOUND", reason, 404));
+      expectRedirect(await download(UUID_1, UUID_2), page, { error: "NOT_FOUND" }, reason);
     });
   });
 
