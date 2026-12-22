@@ -24,12 +24,10 @@ import {
 import {
   AppWindow,
   ArrowLeftRight,
-  Bell,
   Building2,
   CalendarDays,
   LogOut,
   Network,
-  Palette,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -38,9 +36,10 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { SETTINGS_PATH, SETTINGS_SECTIONS, isSettingsPathname, type SettingsSectionId } from "@/lib/settings";
+import { SETTINGS_PATH, SETTINGS_SECTIONS, isSettingsPathname } from "@/lib/settings";
 import { switchAccountHref } from "@/lib/switch-account";
 import type { AppLinks } from "@/server/app-links";
+import { SETTINGS_SECTION_ICONS } from "./SettingsNavigation";
 
 interface Section {
   id: string;
@@ -74,12 +73,6 @@ const SETTINGS_ENTRY: Section = {
   icon: <Settings size={16} />,
   shortcut: "g o",
   keywords: ["ustawienia", "opcje", "settings"],
-};
-
-const SETTINGS_SECTION_ICONS: Record<SettingsSectionId, ReactNode> = {
-  appearance: <Palette size={16} />,
-  notifications: <Bell size={16} />,
-  "days-off": <CalendarDays size={16} />,
 };
 
 const SETTINGS_PALETTE_SECTIONS: readonly Section[] = SETTINGS_SECTIONS.map((section) => ({

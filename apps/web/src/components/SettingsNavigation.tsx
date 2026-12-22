@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { SETTINGS_SECTIONS, resolveSettingsSection, settingsHrefFor, type SettingsSectionId } from "@/lib/settings";
 
-const SECTION_ICONS: Record<SettingsSectionId, ReactNode> = {
+export const SETTINGS_SECTION_ICONS: Record<SettingsSectionId, ReactNode> = {
   appearance: <Palette size={16} />,
   notifications: <Bell size={16} />,
   "days-off": <CalendarDays size={16} />,
@@ -17,7 +17,7 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = SETTINGS_SECTIONS.map((section) =>
   label: section.label,
   description: section.description,
   href: section.href,
-  icon: SECTION_ICONS[section.id],
+  icon: SETTINGS_SECTION_ICONS[section.id],
 }));
 
 /** Nawigacja po sekcjach ustawień oparta na adresie URL; linki działają również bez JavaScriptu. */
