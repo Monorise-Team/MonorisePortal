@@ -3,6 +3,7 @@
 import {
   AdaptiveMonoriseMark,
   AppShell,
+  AppSwitcher,
   Avatar,
   Card,
   CommandPalette,
@@ -17,6 +18,7 @@ import {
   useCommandPalette,
   useHotkeys,
   useSidebar,
+  type AppSwitcherApps,
   type CommandPaletteGroup,
 } from "@monorise-team/ui";
 import {
@@ -36,6 +38,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { switchAccountHref } from "@/lib/switch-account";
+import type { AppLinks } from "@/server/app-links";
 
 interface Section {
   href: string;
@@ -76,6 +79,10 @@ interface PanelShellProps {
   personName: string | null;
   isOwner: boolean;
   canReadAudit: boolean;
+  /** Aplikacje osoby z `GET /core/v1/me`; `null`, gdy Core nie odpowiedział (wtedy bez przełącznika). */
+  apps: AppSwitcherApps | null;
+  /** Adresy pozostałych aplikacji, policzone na serwerze. */
+  appLinks: AppLinks;
   children: ReactNode;
 }
 
@@ -84,24 +91,25 @@ interface PanelShellProps {
  * szklanej karcie, paleta poleceń (⌘K / Ctrl+K) i skróty `g …`. Same strony i formularze zostają po stronie
  * serwera i działają bez JavaScriptu.
  */
-export function PanelShell({ organizationName, personName, isOwner, canReadAudit, children }: PanelShellProps) {
+export function PanelShell(props: PanelShellProps) {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <ShellContent
-          organizationName={organizationName}
-          personName={personName}
-          isOwner={isOwner}
-          canReadAudit={canReadAudit}
-        >
-          {children}
-        </ShellContent>
+        <ShellContent {...props} />
       </ToastProvider>
     </ThemeProvider>
   );
 }
 
-function ShellContent({ organizationName, personName, isOwner, canReadAudit, children }: PanelShellProps) {
+function ShellContent({
+  organizationName,
+  personName,
+  isOwner,
+  canReadAudit,
+  apps,
+  appLinks,
+  children,
+}: PanelShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const palette = useCommandPalette();
@@ -238,7 +246,13 @@ function ShellContent({ organizationName, personName, isOwner, canReadAudit, chi
           </div>
         }
       >
-        <SidebarHeader organizationName={organizationName} personName={personName} isOwner={isOwner} />
+        <SidebarHeader
+          organizationName={organizationName}
+          personName={personName}
+          isOwner={isOwner}
+          apps={apps}
+          appLinks={appLinks}
+        />
         <SidebarNav>
           {visibleSections.map((section) => (
             <SidebarLink
@@ -295,13 +309,24 @@ function switchAccount() {
   window.location.assign(switchAccountHref(window.location.pathname, window.location.search));
 }
 
-/** Firma i osoba na górze paska; po zwinięciu sam znak firmy z pełną nazwą dla czytników ekranu. */
-function SidebarHeader({ organizationName, personName, isOwner }: Omit<PanelShellProps, "children" | "canReadAudit">) {
+/**
+ * Firma, osoba i przełącznik aplikacji (ADR-0118) na górze paska; po zwinięciu znak firmy z pełną nazwą dla
+ * czytników ekranu, a pod nim przełącznik.
+ */
+function SidebarHeader({
+  organizationName,
+  personName,
+  isOwner,
+  apps,
+  appLinks,
+}: Omit<PanelShellProps, "children" | "canReadAudit">) {
   const { collapsed } = useSidebar();
+  const switcher = apps && <AppSwitcher apps={apps} current="portal" hrefFor={(app) => appLinks[app]} />;
   if (collapsed) {
     return (
-      <div className="flex justify-center pt-3 pb-2">
+      <div className="flex flex-col items-center gap-2 pt-3 pb-2">
         <Avatar name={organizationName} size="sm" title={organizationName} />
+        {switcher}
       </div>
     );
   }
@@ -318,6 +343,7 @@ function SidebarHeader({ organizationName, personName, isOwner }: Omit<PanelShel
           </p>
         )}
       </div>
+      {switcher}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PanelShell } from "@/components/PanelShell";
+import { appLinks } from "@/server/app-links";
 import { load, requirePageSession } from "@/server/page";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       personName={me.ok ? `${me.data.employee.firstName} ${me.data.employee.lastName}` : null}
       isOwner={isOwner}
       canReadAudit={canReadAudit}
+      apps={me.ok ? me.data.apps : null}
+      appLinks={me.ok ? appLinks(me.data.apps, me.data.account.email) : {}}
     >
       {children}
     </PanelShell>
