@@ -19,6 +19,7 @@ export const OK_MESSAGES: Record<string, string> = {
   "mfa-required-off": "Drugi składnik logowania jest wymagany tylko tam, gdzie wymaga go Core.",
   "mfa-reset": "MFA zresetowane. Osoba dostała e-mail i przy następnym logowaniu ustawi drugi składnik od nowa.",
   "person-data-removed": "Dane osoby usunięte. Aplikacje kończą swoją część, zwykle w ciągu minuty.",
+  "data-export-created": "Eksport zlecony. Gdy wszystko będzie gotowe, dostaniesz e-mail.",
   "unit-created": "Jednostka dodana.",
   "unit-updated": "Nazwa zmieniona.",
   "unit-archived": "Jednostka zarchiwizowana.",

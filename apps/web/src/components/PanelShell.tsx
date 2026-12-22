@@ -36,10 +36,10 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { SETTINGS_PATH, isSettingsPathname, visibleSettingsSections } from "@/lib/settings";
+import { SETTINGS_PATH, isSettingsPathname, visibleSettingsSections, type SettingsAccess } from "@/lib/settings";
 import { switchAccountHref } from "@/lib/switch-account";
 import type { AppLinks } from "@/server/app-links";
-import { SETTINGS_SECTION_ICONS, StorageAccessContext } from "./SettingsNavigation";
+import { SETTINGS_SECTION_ICONS, SettingsAccessContext } from "./SettingsNavigation";
 
 interface Section {
   id: string;
@@ -76,10 +76,10 @@ const SETTINGS_ENTRY: Section = {
 };
 
 /** „Ustawienia” i ich sekcje w palecie poleceń, skrótach `g …` i oknie pomocy. */
-function goSettingsSections(canSeeStorage: boolean): readonly Section[] {
+function goSettingsSections(access: SettingsAccess): readonly Section[] {
   return [
     SETTINGS_ENTRY,
-    ...visibleSettingsSections(canSeeStorage).map((section) => ({
+    ...visibleSettingsSections(access).map((section) => ({
       id: `settings-${section.id}`,
       href: section.href,
       label: section.label,
@@ -94,8 +94,8 @@ interface PanelShellProps {
   personName: string | null;
   isOwner: boolean;
   canReadAudit: boolean;
-  /** Czy pokazać „Miejsce na pliki” w Ustawieniach (Owner i osoby zarządzające firmą). */
-  canSeeStorage: boolean;
+  /** Sekcje całej firmy w Ustawieniach dostępne dla tej osoby. */
+  settingsAccess: SettingsAccess;
   /** Aplikacje osoby z `GET /core/v1/me`; `null`, gdy Core nie odpowiedział (wtedy bez przełącznika). */
   apps: AppSwitcherApps | null;
   /** Adresy pozostałych aplikacji, policzone na serwerze. */
@@ -123,7 +123,7 @@ function ShellContent({
   personName,
   isOwner,
   canReadAudit,
-  canSeeStorage,
+  settingsAccess,
   apps,
   appLinks,
   children,
@@ -135,7 +135,7 @@ function ShellContent({
   const signOutForm = useRef<HTMLFormElement>(null);
 
   const visibleSections = useMemo(() => (canReadAudit ? [...SECTIONS, AUDIT_SECTION] : [...SECTIONS]), [canReadAudit]);
-  const settingsSections = useMemo(() => goSettingsSections(canSeeStorage), [canSeeStorage]);
+  const settingsSections = useMemo(() => goSettingsSections(settingsAccess), [settingsAccess]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -290,7 +290,7 @@ function ShellContent({
       {/* `relative`: ukryte etykiety (`sr-only`, pozycja absolutna) zostają w przewijanym obszarze, a nie wydłużają strony */}
       <Card surface="reading" className="relative min-w-0 flex-1 overflow-y-auto">
         <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-          <StorageAccessContext.Provider value={canSeeStorage}>{children}</StorageAccessContext.Provider>
+          <SettingsAccessContext.Provider value={settingsAccess}>{children}</SettingsAccessContext.Provider>
         </main>
       </Card>
 
@@ -341,7 +341,7 @@ function SidebarHeader({
   isOwner,
   apps,
   appLinks,
-}: Omit<PanelShellProps, "children" | "canReadAudit" | "canSeeStorage">) {
+}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess">) {
   const { collapsed } = useSidebar();
   const switcher = apps && (
     <AppSwitcher

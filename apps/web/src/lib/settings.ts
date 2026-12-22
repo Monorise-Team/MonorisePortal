@@ -3,8 +3,9 @@ import { DAYS_OFF_PATH } from "./calendar";
 export const SETTINGS_PATH = "/settings";
 export const SETTINGS_NOTIFICATIONS_PATH = "/settings/notifications";
 export const SETTINGS_STORAGE_PATH = "/settings/storage";
+export const SETTINGS_DATA_EXPORT_PATH = "/settings/data-export";
 
-export type SettingsSectionId = "appearance" | "notifications" | "days-off" | "storage";
+export type SettingsSectionId = "appearance" | "notifications" | "days-off" | "storage" | "data-export";
 
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "appearance";
 
@@ -47,11 +48,32 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     description: "Dla całej firmy. Jedna wspólna pula na pliki ze wszystkich aplikacji Monorise.",
     shortcut: "g m",
   },
+  {
+    id: "data-export",
+    href: SETTINGS_DATA_EXPORT_PATH,
+    label: "Eksport danych",
+    description: "Dla całej firmy, tylko dla właściciela. Wszystkie dane firmy ze wszystkich aplikacji Monorise.",
+    shortcut: "g e",
+  },
 ];
 
-/** Sekcje widoczne dla osoby: „Miejsce na pliki” tylko dla Ownera i osób zarządzających firmą (decyduje Core). */
-export function visibleSettingsSections(canSeeStorage: boolean): readonly SettingsSectionMeta[] {
-  return canSeeStorage ? SETTINGS_SECTIONS : SETTINGS_SECTIONS.filter((section) => section.id !== "storage");
+/** Dostęp osoby do sekcji całej firmy; o samych danych i tak decyduje Core. */
+export interface SettingsAccess {
+  /** „Miejsce na pliki”: Owner i osoby zarządzające firmą. */
+  readonly storage: boolean;
+  /** „Eksport danych”: tylko Owner. */
+  readonly dataExport: boolean;
+}
+
+export const NO_SETTINGS_ACCESS: SettingsAccess = { storage: false, dataExport: false };
+
+/** Sekcje widoczne dla osoby. */
+export function visibleSettingsSections(access: SettingsAccess): readonly SettingsSectionMeta[] {
+  return SETTINGS_SECTIONS.filter((section) => {
+    if (section.id === "storage") return access.storage;
+    if (section.id === "data-export") return access.dataExport;
+    return true;
+  });
 }
 
 export function settingsHrefFor(id: string): string {

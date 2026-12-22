@@ -15,17 +15,18 @@ describe("sekcje ustawień Portalu", () => {
       ["Powiadomienia", "/settings/notifications"],
       ["Dni wolne", "/settings/days-off"],
       ["Miejsce na pliki", "/settings/storage"],
+      ["Eksport danych", "/settings/data-export"],
     ]);
     expect(settingsHrefFor("nieznana")).toBe("/settings");
   });
 
-  it("pokazują „Miejsce na pliki” tylko osobom zarządzającym firmą", () => {
-    expect(visibleSettingsSections(true).map((section) => section.id)).toContain("storage");
-    expect(visibleSettingsSections(false).map((section) => section.id)).toEqual([
-      "appearance",
-      "notifications",
-      "days-off",
-    ]);
+  it("pokazują „Miejsce na pliki” osobom zarządzającym firmą, a „Eksport danych” tylko Ownerowi", () => {
+    const ids = (access: { storage: boolean; dataExport: boolean }) =>
+      visibleSettingsSections(access).map((section) => section.id);
+    const everyone = ["appearance", "notifications", "days-off"];
+    expect(ids({ storage: false, dataExport: false })).toEqual(everyone);
+    expect(ids({ storage: true, dataExport: false })).toEqual([...everyone, "storage"]);
+    expect(ids({ storage: true, dataExport: true })).toEqual([...everyone, "storage", "data-export"]);
   });
 
   it("rozpoznaje sekcję ze ścieżki, a nieznana wraca do Wyglądu", () => {
@@ -33,6 +34,7 @@ describe("sekcje ustawień Portalu", () => {
     expect(resolveSettingsSection("/settings/notifications")).toBe("notifications");
     expect(resolveSettingsSection("/settings/days-off")).toBe("days-off");
     expect(resolveSettingsSection("/settings/storage")).toBe("storage");
+    expect(resolveSettingsSection("/settings/data-export")).toBe("data-export");
     expect(resolveSettingsSection("/settings/nieznana")).toBe("appearance");
   });
 

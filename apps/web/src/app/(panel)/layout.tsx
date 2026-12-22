@@ -23,7 +23,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       personName={me.ok ? `${me.data.employee.firstName} ${me.data.employee.lastName}` : null}
       isOwner={isOwner}
       canReadAudit={canReadAudit}
-      canSeeStorage={isOwner || usage.ok}
+      settingsAccess={{ storage: isOwner || usage.ok, dataExport: isOwner }}
       apps={me.ok ? me.data.apps : null}
       appLinks={me.ok ? appLinks(me.data.apps, me.data.account.email) : {}}
     >

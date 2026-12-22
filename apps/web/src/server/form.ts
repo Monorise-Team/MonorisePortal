@@ -11,11 +11,11 @@ export interface FormContext {
   form: FormData;
 }
 
-/** Wynik akcji: klucz komunikatu (`OK_MESSAGES`) i opcjonalnie inna strona powrotu. */
-export interface FormResult {
-  ok: string;
-  to?: string;
-}
+/**
+ * Wynik akcji: klucz komunikatu (`OK_MESSAGES`) i opcjonalnie inna strona powrotu albo pełny adres poza Portalem
+ * wydany przez Core (np. krótko ważny adres pliku), do którego przechodzimy bez żadnych zmian.
+ */
+export type FormResult = { ok: string; to?: string } | { external: string };
 
 /** Ciasteczko z powodem odmowy podanym przez Core; strona pokazuje go razem z `?error=` (30 s). */
 export const ERROR_DETAIL_COOKIE = "portal-error-detail";
@@ -48,6 +48,12 @@ const back = (path: string, params: Record<string, string>, detail?: string) => 
   );
   return new Response(null, { status: 303, headers });
 };
+
+const leave = (url: string) =>
+  new Response(null, {
+    status: 303,
+    headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+  });
 
 /** Brak albo błędne pole formularza (bez pytania Core): powrót z `?error=VALIDATION_FAILED`. */
 export class InvalidForm extends Error {
@@ -88,6 +94,9 @@ export function formAction(path: string, action: (context: FormContext) => Promi
         if (auth.via !== "session") throw new AuthError("UNAUTHENTICATED", "Formularz wymaga sesji Portalu");
         try {
           const result = await action({ core: coreFor(auth.session), form: await request.formData() });
+          if ("external" in result) {
+            return json ? jsonResponse({ ok: true, location: result.external }, 200) : leave(result.external);
+          }
           if (json) {
             return jsonResponse({ ok: true, location: relativeLocation(result.to ?? path, { ok: result.ok }) }, 200);
           }
