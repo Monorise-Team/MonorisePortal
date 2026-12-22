@@ -37,6 +37,7 @@ const fakeCore = {
   updateEmployee: vi.fn(),
   deactivateEmployee: vi.fn(),
   resetEmployeeMfa: vi.fn(),
+  anonymizeEmployee: vi.fn(),
   reactivateEmployee: vi.fn(),
   updateOrganization: vi.fn(),
   addOrganizationDomain: vi.fn(),
@@ -88,6 +89,7 @@ vi.mock("@/server/core", () => ({
 
 import { POST as revokeAppAccessPost } from "@/app/api/app-access/[appAccessId]/revoke/route";
 import { POST as grantAppAccessPost } from "@/app/api/app-access/route";
+import { POST as anonymizeEmployeePost } from "@/app/api/employees/[employeeId]/anonymize/route";
 import { POST as deactivateEmployeePost } from "@/app/api/employees/[employeeId]/deactivate/route";
 import { POST as resetEmployeeMfaPost } from "@/app/api/employees/[employeeId]/mfa-reset/route";
 import { POST as reactivateEmployeePost } from "@/app/api/employees/[employeeId]/reactivate/route";
@@ -992,6 +994,38 @@ describe("trasy formularzy Portalu", () => {
         params: Promise.resolve({ employeeId: UUID_1 }),
       });
       expectRedirect(conflict, "/employees", { error: "CONFLICT" }, conflictMsg);
+    });
+  });
+
+  describe("POST /api/employees/[employeeId]/anonymize", () => {
+    const remove = (employeeId: string, fields: Record<string, string>) =>
+      anonymizeEmployeePost(post(`/api/employees/${employeeId}/anonymize`, formOf(fields)), {
+        params: Promise.resolve({ employeeId }),
+      });
+
+    it("przekazuje wpisane imię i nazwisko z Idempotency-Key", async () => {
+      const res = await remove(UUID_1, { confirmName: " Jan Kowalski ", idempotencyKey: UUID_2 });
+      expect(fakeCore.anonymizeEmployee).toHaveBeenCalledWith({
+        path: { employeeId: UUID_1 },
+        body: { confirmName: "Jan Kowalski" },
+        headers: { "Idempotency-Key": UUID_2 },
+      });
+      expectRedirect(res, "/employees", { ok: "person-data-removed" });
+    });
+
+    it("bez wpisanego nazwiska albo ze złym identyfikatorem nie pyta Core, a odmowę Core pokazuje", async () => {
+      expectRedirect(await remove(UUID_1, {}), "/employees", { error: "VALIDATION_FAILED" });
+      expectRedirect(await remove("abc", { confirmName: "Jan" }), "/employees", { error: "VALIDATION_FAILED" });
+      expect(fakeCore.anonymizeEmployee).not.toHaveBeenCalled();
+
+      const reason = "Najpierw wyłącz konto tej osoby";
+      fakeCore.anonymizeEmployee.mockRejectedValueOnce(coreError("CONFLICT", reason, 409));
+      expectRedirect(
+        await remove(UUID_1, { confirmName: "Jan Kowalski" }),
+        "/employees",
+        { error: "CONFLICT" },
+        reason,
+      );
     });
   });
 

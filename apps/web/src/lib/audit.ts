@@ -44,6 +44,8 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "organization.domain.primary_changed": "Zmieniono główną domenę firmy",
   "employee.created": "Dodano pracownika",
   "employee.updated": "Zaktualizowano dane pracownika",
+  "employee.anonymized": "Usunięto dane osoby",
+  "data_request.product_completed": "Aplikacja usunęła dane osoby",
   "account.deactivated": "Wyłączono konto pracownika",
   "account.reactivated": "Przywrócono konto pracownika",
   "invitation.created": "Wysłano zaproszenie pracownika",
@@ -71,6 +73,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
 export const AUDIT_RESOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
   organization: "Firma",
   employee: "Pracownik",
+  data_request: "Usunięcie danych osoby",
   account: "Konto",
   organization_domain: "Domena firmy",
   organization_limit: "Limit firmy",
