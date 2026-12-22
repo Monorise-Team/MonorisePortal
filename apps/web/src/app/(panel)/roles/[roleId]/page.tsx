@@ -2,7 +2,7 @@ import { Badge, Button, Card, CardHeader, CardTitle, Select, TextArea, TextField
 import Link from "next/link";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
-import { hasActiveAccount, namesByAccount } from "@/lib/employees";
+import { canReceiveAccess, employeeOptionLabel, namesByAccount } from "@/lib/employees";
 import { productLabel } from "@/lib/products";
 import { assignmentResourceUrl, assignmentScopeText, assignmentValidity, roleArea } from "@/lib/roles";
 import { config } from "@/server/config";
@@ -47,9 +47,9 @@ export default async function RolePage({ params, searchParams }: Props) {
     ? permissions.data.items.filter((permission) => (permission.product ?? null) === (role.data.product ?? null))
     : [];
   const allEmployees = employees.ok ? employees.data.items : [];
-  // Imiona przy przypisaniach dla wszystkich kont, a do wyboru tylko aktywne konta
+  // Imiona przy przypisaniach dla wszystkich kont, a do wyboru aktywne i zaproszone konta
   const people = namesByAccount(allEmployees);
-  const assignable = allEmployees.filter(hasActiveAccount);
+  const assignable = allEmployees.filter(canReceiveAccess);
   const unitNames = new Map((units.ok ? units.data.items : []).map((unit) => [unit.id, unit.name]));
 
   return (
@@ -175,7 +175,7 @@ export default async function RolePage({ params, searchParams }: Props) {
                   </option>
                   {assignable.map((employee) => (
                     <option key={employee.id} value={employee.accountId}>
-                      {employee.firstName} {employee.lastName}
+                      {employeeOptionLabel(employee)}
                     </option>
                   ))}
                 </Select>

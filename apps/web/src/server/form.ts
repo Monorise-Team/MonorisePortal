@@ -1,7 +1,7 @@
 import "server-only";
 import { AuthError } from "@monorise-team/auth";
 import { CoreApiError, CoreApiUnavailableError, type CoreClient } from "@monorise-team/sdk";
-import { formatCoreErrorDetail } from "@/lib/messages";
+import { ERROR_MESSAGES, formatCoreErrorDetail, messageFor, type FormActionResponse } from "@/lib/messages";
 import { getAuth } from "./auth";
 import { config } from "./config";
 import { coreFor } from "./core";
@@ -19,6 +19,21 @@ export interface FormResult {
 
 /** Ciasteczko z powodem odmowy podanym przez Core; strona pokazuje go razem z `?error=` (30 s). */
 export const ERROR_DETAIL_COOKIE = "portal-error-detail";
+
+const relativeLocation = (path: string, params: Record<string, string>) => {
+  const url = new URL(path, config.appUrl);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return `${url.pathname}${url.search}`;
+};
+
+const wantsJson = (request: Request) => {
+  const accept = request.headers.get("accept");
+  if (!accept) return false;
+  return accept.split(",").some((part) => part.split(";")[0]?.trim().toLowerCase() === "application/json");
+};
+
+const jsonResponse = (body: FormActionResponse, status: number) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 const back = (path: string, params: Record<string, string>, detail?: string) => {
   const url = new URL(path, config.appUrl);
@@ -61,25 +76,72 @@ export const field = (form: FormData, name: string): string | undefined => {
 /**
  * Formularz HTML wysłany metodą POST z Portalu: logowanie i CSRF sprawdza `withAuth`, zmianę robi Core
  * (on sprawdza uprawnienia), a odpowiedź wraca na stronę z `?ok=` albo `?error=` (303, bez JavaScriptu).
+ * Gdy żądanie ma `Accept: application/json`, zwraca odpowiedź JSON bez ciasteczka błędu.
  * Odświeżone ciasteczko sesji trafia do odpowiedzi także przy błędzie.
  */
 export function formAction(path: string, action: (context: FormContext) => Promise<FormResult>) {
-  return (request: Request) =>
-    getAuth().withAuth(
+  return (request: Request) => {
+    const json = wantsJson(request);
+    return getAuth().withAuth(
       request,
       async (auth) => {
         if (auth.via !== "session") throw new AuthError("UNAUTHENTICATED", "Formularz wymaga sesji Portalu");
         try {
           const result = await action({ core: coreFor(auth.session), form: await request.formData() });
+          if (json) {
+            return jsonResponse({ ok: true, location: relativeLocation(result.to ?? path, { ok: result.ok }) }, 200);
+          }
           return back(result.to ?? path, { ok: result.ok });
         } catch (error) {
-          if (error instanceof InvalidForm) return back(path, { error: "VALIDATION_FAILED" }, error.detail);
-          if (error instanceof CoreApiError) {
-            if (error.code === "UNAUTHENTICATED") return back("/api/auth/sign-in", { returnTo: path });
-            // Powód z Core jest już zwykłym zdaniem po polsku (np. „…wyłącznie aktywnemu kontu”)
-            return back(path, { error: error.code }, formatCoreErrorDetail(error));
+          if (error instanceof InvalidForm) {
+            if (json) {
+              return jsonResponse(
+                {
+                  ok: false,
+                  error: "VALIDATION_FAILED",
+                  message: error.detail ?? messageFor(ERROR_MESSAGES, "VALIDATION_FAILED")!,
+                },
+                422,
+              );
+            }
+            return back(path, { error: "VALIDATION_FAILED" }, error.detail);
           }
-          if (error instanceof CoreApiUnavailableError) return back(path, { error: "UNAVAILABLE" });
+          if (error instanceof CoreApiError) {
+            if (error.code === "UNAUTHENTICATED") {
+              if (json) {
+                return jsonResponse(
+                  {
+                    ok: false,
+                    error: "UNAUTHENTICATED",
+                    message: "Sesja wygasła. Zaloguj się ponownie.",
+                    location: relativeLocation("/api/auth/sign-in", { returnTo: path }),
+                  },
+                  401,
+                );
+              }
+              return back("/api/auth/sign-in", { returnTo: path });
+            }
+            const detail = formatCoreErrorDetail(error);
+            if (json) {
+              const status = error.status >= 400 && error.status <= 599 ? error.status : 500;
+              return jsonResponse(
+                {
+                  ok: false,
+                  error: error.code,
+                  message: detail ?? messageFor(ERROR_MESSAGES, error.code) ?? ERROR_MESSAGES.INTERNAL!,
+                },
+                status,
+              );
+            }
+            // Powód z Core jest już zwykłym zdaniem po polsku (np. „…wyłącznie aktywnemu kontu”)
+            return back(path, { error: error.code }, detail);
+          }
+          if (error instanceof CoreApiUnavailableError) {
+            if (json) {
+              return jsonResponse({ ok: false, error: "UNAVAILABLE", message: ERROR_MESSAGES.UNAVAILABLE! }, 503);
+            }
+            return back(path, { error: "UNAVAILABLE" });
+          }
           throw error;
         }
       },
@@ -87,11 +149,34 @@ export function formAction(path: string, action: (context: FormContext) => Promi
         // Wygasła sesja przy wysyłaniu formularza: zalogowanie i powrót na stronę zamiast odpowiedzi JSON
         onError: (error) => {
           if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
+            if (json) {
+              return jsonResponse(
+                {
+                  ok: false,
+                  error: "UNAUTHENTICATED",
+                  message: "Sesja wygasła. Zaloguj się ponownie.",
+                  location: relativeLocation("/api/auth/sign-in", { returnTo: path }),
+                },
+                401,
+              );
+            }
             return back("/api/auth/sign-in", { returnTo: path });
           }
-          if (error instanceof AuthError) return new Response("Żądanie spoza Portalu", { status: error.statusCode });
+          if (error instanceof AuthError) {
+            if (json) {
+              return jsonResponse(
+                { ok: false, error: error.code, message: "Żądanie spoza Portalu." },
+                error.statusCode,
+              );
+            }
+            return new Response("Żądanie spoza Portalu", { status: error.statusCode });
+          }
+          if (json) {
+            return jsonResponse({ ok: false, error: "UNAVAILABLE", message: ERROR_MESSAGES.UNAVAILABLE! }, 503);
+          }
           return back(path, { error: "UNAVAILABLE" });
         },
       },
     );
+  };
 }

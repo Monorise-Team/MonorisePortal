@@ -1,9 +1,11 @@
 import type { Employee } from "@monorise-team/sdk";
 import { describe, expect, it } from "vitest";
 import {
+  canReceiveAccess,
   canResetEmployeeMfa,
   employeeAccountAction,
   employeeMfaView,
+  employeeOptionLabel,
   hasActiveAccount,
   namesByAccount,
   shouldSuggestDeactivation,
@@ -29,6 +31,17 @@ describe("pracownicy w wyborach Portalu", () => {
     expect(hasActiveAccount(employee({ accountStatus: "DEACTIVATED" }))).toBe(false);
     expect(hasActiveAccount(employee({ accountId: null, accountStatus: null }))).toBe(false);
     expect(hasActiveAccount(employee({ status: "FORMER" }))).toBe(false);
+  });
+
+  it("pozwala nadać dostęp i role także zaproszonym kontom oraz oznacza je na liście wyboru", () => {
+    expect(canReceiveAccess(employee({}))).toBe(true);
+    expect(canReceiveAccess(employee({ accountStatus: "INVITED" }))).toBe(true);
+    expect(canReceiveAccess(employee({ accountStatus: "DEACTIVATED" }))).toBe(false);
+    expect(canReceiveAccess(employee({ accountId: null, accountStatus: null }))).toBe(false);
+    expect(canReceiveAccess(employee({ status: "FORMER", accountStatus: "INVITED" }))).toBe(false);
+
+    expect(employeeOptionLabel(employee({ accountStatus: "ACTIVE" }))).toBe("Anna Nowak");
+    expect(employeeOptionLabel(employee({ accountStatus: "INVITED" }))).toBe("Anna Nowak (zaproszenie wysłane)");
   });
 
   it("zna imiona także zaproszonych kont, ale pomija osoby bez konta", () => {
