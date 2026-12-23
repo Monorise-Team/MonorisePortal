@@ -9,9 +9,10 @@ import {
   isLockedNotificationPreference,
   notificationErrorMessage,
   notificationToggleSuccessMessage,
-  parseEnabledFormValue,
-  parseEnabledJsonBody,
+  deliveryState,
   parseNotificationCategory,
+  parsePreferenceBody,
+  parsePreferenceForm,
   toggleNotificationPreference,
   type NotificationPreference,
 } from "../src/lib/notifications";
@@ -25,10 +26,11 @@ const pref = (overrides: Partial<NotificationPreference> = {}): NotificationPref
   name: "Przypomnienia",
   optional: true,
   product: "timotime",
+  pushEnabled: null,
   ...overrides,
 });
 
-describe("ustawienia powiadomień e-mail", () => {
+describe("ustawienia powiadomień", () => {
   it("grupuje kategorie według produktu w kolejności alfabetycznej z grupą konta i bezpieczeństwa na końcu", () => {
     const input: NotificationPreference[] = [
       pref({
@@ -88,6 +90,21 @@ describe("ustawienia powiadomień e-mail", () => {
     expect(productLabel("kivotasks")).toBe("KivoTasks");
   });
 
+  it("pokazuje kolumnę telefonu tylko produktom, które wysyłają powiadomienia na telefon", () => {
+    const comments = pref({ category: "kivotasks.comments", product: "kivotasks", enabled: false, pushEnabled: true });
+    const groups = groupNotificationPreferences([
+      pref(),
+      comments,
+      pref({ category: "kivotasks.sla", product: "kivotasks" }),
+    ]);
+    expect(groups.map(({ id, phone }) => [id, phone])).toEqual([
+      ["kivotasks", true],
+      ["timotime", false],
+    ]);
+    expect([deliveryState(comments, "email"), deliveryState(comments, "phone")]).toEqual([false, true]);
+    expect(deliveryState(pref(), "phone")).toBeNull();
+  });
+
   it("rozpoznaje kategorie obowiązkowe i udostępnia wymaganą polską notatkę", () => {
     expect(isLockedNotificationPreference({ optional: false, channel: "login" })).toBe(true);
     expect(isLockedNotificationPreference({ optional: false, channel: "notifications" })).toBe(true);
@@ -109,16 +126,24 @@ describe("ustawienia powiadomień e-mail", () => {
     expect(parseNotificationCategory("UPPER")).toBeNull();
     expect(parseNotificationCategory("")).toBeNull();
 
-    expect(parseEnabledFormValue("true")).toBe(true);
-    expect(parseEnabledFormValue("false")).toBe(false);
-    expect(parseEnabledFormValue("1")).toBeNull();
-    expect(parseEnabledFormValue(null)).toBeNull();
+    const form = (fields: Record<string, string>) => {
+      const data = new FormData();
+      for (const [name, value] of Object.entries(fields)) data.set(name, value);
+      return parsePreferenceForm(data);
+    };
+    expect(form({ enabled: "true" })).toEqual({ enabled: true });
+    expect(form({ pushEnabled: "false" })).toEqual({ pushEnabled: false });
+    expect(form({ enabled: "1" })).toBeNull();
+    expect(form({})).toBeNull();
 
-    expect(parseEnabledJsonBody({ enabled: true })).toBe(true);
-    expect(parseEnabledJsonBody({ enabled: false })).toBe(false);
-    expect(parseEnabledJsonBody({ enabled: "true" })).toBeNull();
-    expect(parseEnabledJsonBody(null)).toBeNull();
-    expect(parseEnabledJsonBody([])).toBeNull();
+    expect(parsePreferenceBody({ enabled: true })).toEqual({ enabled: true });
+    expect(parsePreferenceBody({ pushEnabled: false, inne: 1 })).toEqual({ pushEnabled: false });
+    expect(parsePreferenceBody({ enabled: false, pushEnabled: true })).toEqual({ enabled: false, pushEnabled: true });
+    expect(parsePreferenceBody({ enabled: "true" })).toBeNull();
+    expect(parsePreferenceBody({ enabled: true, pushEnabled: null })).toBeNull();
+    expect(parsePreferenceBody({})).toBeNull();
+    expect(parsePreferenceBody(null)).toBeNull();
+    expect(parsePreferenceBody([])).toBeNull();
   });
 
   it("podmienia tylko zmienioną kategorię bez mutowania poprzedniej listy", () => {
@@ -142,7 +167,7 @@ describe("ustawienia powiadomień e-mail", () => {
         Response.json({ data: updated, meta: { requestId: "req-1" }, error: null }, { status: 200 }),
       );
 
-    const okOutcome = await toggleNotificationPreference("kivotasks.assignments", false, okFetch);
+    const okOutcome = await toggleNotificationPreference("kivotasks.assignments", "email", false, okFetch);
     expect(okFetch).toHaveBeenCalledWith("/api/notifications/kivotasks.assignments", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -151,7 +176,19 @@ describe("ustawienia powiadomień e-mail", () => {
     expect(okOutcome).toEqual({
       ok: true,
       preference: updated,
-      message: "Wyłączono powiadomienia: Przypisania do zadań.",
+      message: "Wyłączono e-maile: Przypisania do zadań.",
+    });
+
+    const phoneFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ data: { ...updated, pushEnabled: true }, meta: { requestId: "req-1" }, error: null }),
+      );
+    const phoneOutcome = await toggleNotificationPreference("kivotasks.assignments", "phone", true, phoneFetch);
+    expect(phoneFetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ pushEnabled: true }));
+    expect(phoneOutcome).toMatchObject({
+      ok: true,
+      message: "Włączono powiadomienia na telefon: Przypisania do zadań.",
     });
 
     const lockedMsg = "Tej kategorii powiadomień nie można wyłączyć.";
@@ -163,15 +200,15 @@ describe("ustawienia powiadomień e-mail", () => {
           { status: 422 },
         ),
       );
-    const rejectedOutcome = await toggleNotificationPreference("security", false, rejectedFetch);
+    const rejectedOutcome = await toggleNotificationPreference("security", "email", false, rejectedFetch);
     expect(rejectedOutcome).toEqual({ ok: false, unauthenticated: false, message: lockedMsg });
 
     const unauthFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 401 }));
-    const unauthOutcome = await toggleNotificationPreference("timotime.reminders", false, unauthFetch);
+    const unauthOutcome = await toggleNotificationPreference("timotime.reminders", "email", false, unauthFetch);
     expect(unauthOutcome).toEqual({ ok: false, unauthenticated: true });
 
     const offlineFetch = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error("Network down"));
-    const offlineOutcome = await toggleNotificationPreference("timotime.reminders", false, offlineFetch);
+    const offlineOutcome = await toggleNotificationPreference("timotime.reminders", "email", false, offlineFetch);
     expect(offlineOutcome).toEqual({
       ok: false,
       unauthenticated: false,
@@ -180,8 +217,10 @@ describe("ustawienia powiadomień e-mail", () => {
   });
 
   it("formatuje komunikaty sukcesu i błędu w języku polskim", () => {
-    expect(notificationToggleSuccessMessage("Przypomnienia", true)).toBe("Włączono powiadomienia: Przypomnienia.");
-    expect(notificationToggleSuccessMessage("Przypomnienia", false)).toBe("Wyłączono powiadomienia: Przypomnienia.");
+    expect(notificationToggleSuccessMessage("Przypomnienia", "email", true)).toBe("Włączono e-maile: Przypomnienia.");
+    expect(notificationToggleSuccessMessage("Przypomnienia", "phone", false)).toBe(
+      "Wyłączono powiadomienia na telefon: Przypomnienia.",
+    );
     expect(notificationErrorMessage("VALIDATION_FAILED")).toBe("Nie można zmienić tego ustawienia powiadomień.");
     expect(notificationErrorMessage("VALIDATION_FAILED", "Kategoria jest obowiązkowa.")).toBe(
       "Kategoria jest obowiązkowa.",

@@ -5,10 +5,16 @@ import { productLabel } from "./products";
 export type NotificationPreference = components["schemas"]["NotificationPreference"];
 export type NotificationCategoryKey = components["schemas"]["NotificationCategoryKey"];
 
+/** Sposób dostarczenia, który osoba włącza osobno dla każdej kategorii (ADR-0124). */
+export type NotificationDelivery = "email" | "phone";
+export type NotificationPreferenceChange = components["schemas"]["UpdateNotificationPreference"];
+
 export interface NotificationPreferenceGroup {
   id: string;
   label: string;
   product: string | null;
+  /** Czy choć jedna kategoria ma powiadomienia na telefon. */
+  phone: boolean;
   items: NotificationPreference[];
 }
 
@@ -29,6 +35,14 @@ export function isLockedNotificationPreference(
   preference: Pick<NotificationPreference, "optional" | "channel">,
 ): boolean {
   return !preference.optional || preference.channel === "login";
+}
+
+/** Stan e-maila albo telefonu; `null`, gdy kategoria nie ma powiadomień na telefon. */
+export function deliveryState(
+  preference: Pick<NotificationPreference, "enabled" | "pushEnabled">,
+  delivery: NotificationDelivery,
+): boolean | null {
+  return delivery === "email" ? preference.enabled : preference.pushEnabled;
 }
 
 /** Dlaczego kategorii nie da się wyłączyć: logowanie i bezpieczeństwo albo wiadomości, które Owner dostaje zawsze. */
@@ -53,8 +67,9 @@ export function groupNotificationPreferences(
     const existing = groups.get(id);
     if (existing) {
       existing.items.push(preference);
+      existing.phone ||= preference.pushEnabled !== null;
     } else {
-      groups.set(id, { id, label, product, items: [preference] });
+      groups.set(id, { id, label, product, phone: preference.pushEnabled !== null, items: [preference] });
     }
   }
 
@@ -85,20 +100,23 @@ export function parseNotificationCategory(value: unknown): NotificationCategoryK
   return trimmed as NotificationCategoryKey;
 }
 
-/** Odczytuje pole `enabled` z formularza HTML (`"true"` albo `"false"`). */
-export function parseEnabledFormValue(value: FormDataEntryValue | null): boolean | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (trimmed === "true") return true;
-  if (trimmed === "false") return false;
-  return null;
+/** Zmiana z formularza HTML: naciśnięty przycisk wysyła `enabled` (e-mail) albo `pushEnabled` (telefon). */
+export function parsePreferenceForm(form: FormData): NotificationPreferenceChange | null {
+  const flag = (name: string) => {
+    const value = form.get(name);
+    return value === "true" ? true : value === "false" ? false : (value ?? undefined);
+  };
+  return parsePreferenceBody({ enabled: flag("enabled"), pushEnabled: flag("pushEnabled") });
 }
 
-/** Odczytuje flagę `enabled` z ciała JSON żądania `PUT`. */
-export function parseEnabledJsonBody(value: unknown): boolean | null {
+/** Zmiana z ciała JSON żądania `PUT`: `enabled` (e-mail), `pushEnabled` (telefon) albo oba pola. */
+export function parsePreferenceBody(value: unknown): NotificationPreferenceChange | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const enabled = (value as Record<string, unknown>).enabled;
-  return typeof enabled === "boolean" ? enabled : null;
+  const { enabled, pushEnabled } = value as Record<string, unknown>;
+  if (enabled === undefined && pushEnabled === undefined) return null;
+  if (enabled !== undefined && typeof enabled !== "boolean") return null;
+  if (pushEnabled !== undefined && typeof pushEnabled !== "boolean") return null;
+  return { ...(enabled !== undefined && { enabled }), ...(pushEnabled !== undefined && { pushEnabled }) };
 }
 
 /** Podmienia zaktualizowaną kategorię na liście ustawień bez mutowania poprzedniego stanu. */
@@ -110,8 +128,13 @@ export function applyNotificationPreferenceUpdate(
 }
 
 /** Komunikat potwierdzający zmianę ustawienia konkretnej kategorii powiadomień. */
-export function notificationToggleSuccessMessage(name: string, enabled: boolean): string {
-  return enabled ? `Włączono powiadomienia: ${name}.` : `Wyłączono powiadomienia: ${name}.`;
+export function notificationToggleSuccessMessage(
+  name: string,
+  delivery: NotificationDelivery,
+  enabled: boolean,
+): string {
+  const what = delivery === "email" ? "e-maile" : "powiadomienia na telefon";
+  return `${enabled ? "Włączono" : "Wyłączono"} ${what}: ${name}.`;
 }
 
 /** Czytelny polski komunikat błędu dla zmiany ustawień powiadomień. */
@@ -135,6 +158,7 @@ export type NotificationToggleOutcome =
 /** Wysyła żądanie `PUT` do BFF Portalu i zwraca nowy stan kategorii albo komunikat błędu. */
 export async function toggleNotificationPreference(
   category: NotificationCategoryKey,
+  delivery: NotificationDelivery,
   enabled: boolean,
   fetchFn: typeof fetch = fetch,
 ): Promise<NotificationToggleOutcome> {
@@ -142,7 +166,7 @@ export async function toggleNotificationPreference(
     const response = await fetchFn(`/api/notifications/${encodeURIComponent(category)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ enabled }),
+      body: JSON.stringify(delivery === "email" ? { enabled } : { pushEnabled: enabled }),
     });
     if (response.status === 401) {
       return { ok: false, unauthenticated: true };
@@ -158,7 +182,7 @@ export async function toggleNotificationPreference(
     return {
       ok: true,
       preference: payload.data,
-      message: notificationToggleSuccessMessage(payload.data.name, payload.data.enabled),
+      message: notificationToggleSuccessMessage(payload.data.name, delivery, enabled),
     };
   } catch {
     return {

@@ -3,9 +3,9 @@ import { AuthError } from "@monorise-team/auth";
 import { CoreApiError, CoreApiUnavailableError } from "@monorise-team/sdk";
 import {
   notificationErrorMessage,
-  parseEnabledFormValue,
-  parseEnabledJsonBody,
   parseNotificationCategory,
+  parsePreferenceBody,
+  parsePreferenceForm,
 } from "@/lib/notifications";
 import { getAuth } from "@/server/auth";
 import { coreFor } from "@/server/core";
@@ -33,10 +33,10 @@ export const POST = async (request: Request, { params }: { params: Promise<{ cat
   return formAction("/settings/notifications", async ({ core, form }) => {
     const validCategory = parseNotificationCategory(category);
     if (!validCategory) throw new InvalidForm("category");
-    const enabled = parseEnabledFormValue(form.get("enabled"));
-    if (enabled === null) throw new InvalidForm("enabled");
-    await core.updateMyNotificationPreference({ path: { category: validCategory }, body: { enabled } });
-    return { ok: enabled ? "notification-enabled" : "notification-disabled" };
+    const change = parsePreferenceForm(form);
+    if (!change) throw new InvalidForm("enabled");
+    await core.updateMyNotificationPreference({ path: { category: validCategory }, body: change });
+    return { ok: (change.enabled ?? change.pushEnabled) ? "notification-enabled" : "notification-disabled" };
   })(request);
 };
 
@@ -62,15 +62,15 @@ export const PUT = async (request: Request, { params }: { params: Promise<{ cate
         return jsonError(request, 422, "VALIDATION_FAILED", "Wybierz, czy włączyć powiadomienia w tej kategorii.");
       }
 
-      const enabled = parseEnabledJsonBody(rawBody);
-      if (enabled === null) {
+      const change = parsePreferenceBody(rawBody);
+      if (!change) {
         return jsonError(request, 422, "VALIDATION_FAILED", "Wybierz, czy włączyć powiadomienia w tej kategorii.");
       }
 
       try {
         const updated = await coreFor(auth.session).updateMyNotificationPreference({
           path: { category: validCategory },
-          body: { enabled },
+          body: change,
         });
         return Response.json(
           { data: updated, meta: { requestId: requestIdFor(request) }, error: null },

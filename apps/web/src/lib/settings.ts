@@ -32,7 +32,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     href: SETTINGS_NOTIFICATIONS_PATH,
     label: "Powiadomienia",
     description:
-      "Tylko dla Ciebie w tej firmie. Wybierz, które wiadomości e-mail z aplikacji Monorise chcesz dostawać.",
+      "Tylko dla Ciebie w tej firmie. Wybierz, o czym aplikacje Monorise informują Cię e-mailem, a o czym na telefonie.",
     shortcut: "g n",
   },
   {
