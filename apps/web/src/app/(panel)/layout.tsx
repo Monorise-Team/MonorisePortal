@@ -1,16 +1,18 @@
 import type { ReactNode } from "react";
 import { PanelShell } from "@/components/PanelShell";
+import { contractEndNotice } from "@/lib/contract-end";
 import { appLinks } from "@/server/app-links";
-import { load, loadOrganizationUsage, requirePageSession } from "@/server/page";
+import { load, loadOrganization, loadOrganizationUsage, requirePageSession } from "@/server/page";
 
 export const dynamic = "force-dynamic";
 
 /** Układ panelu: szkielet z biblioteki (tło, pasek boczny, paleta poleceń) z firmą i zalogowaną osobą z Core. */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const { core } = await requirePageSession();
-  const [me, auditAccess, usage] = await Promise.all([
-    // Dwa ostatnie odczyty sprawdzają tylko, czy pokazać „Dziennik” i „Miejsce na pliki”
+  const [me, organization, auditAccess, usage] = await Promise.all([
     load(() => core.getMe()),
+    loadOrganization(),
+    // Dwa ostatnie odczyty sprawdzają tylko, czy pokazać „Dziennik” i „Miejsce na pliki”
     load(() => core.listAuditLog({ query: { limit: 1 } })),
     loadOrganizationUsage(),
   ]);
@@ -26,6 +28,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       settingsAccess={{ storage: isOwner || usage.ok, dataExport: isOwner }}
       apps={me.ok ? me.data.apps : null}
       appLinks={me.ok ? appLinks(me.data.apps, me.data.account.email) : {}}
+      contractEnd={organization.ok ? contractEndNotice(organization.data, isOwner) : null}
     >
       {children}
     </PanelShell>
