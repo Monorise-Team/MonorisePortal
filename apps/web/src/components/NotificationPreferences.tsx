@@ -1,13 +1,15 @@
 "use client";
 
-import { Banner, Button, Card, CardHeader, CardTitle, EmptyState, SettingToggleRow } from "@monorise-team/ui";
-import { useMemo, useState } from "react";
+import { Banner, Button, Card, CardHeader, CardTitle, EmptyState, Switch } from "@monorise-team/ui";
+import { useId, useMemo, useState } from "react";
 import {
   applyNotificationPreferenceUpdate,
+  deliveryState,
   groupNotificationPreferences,
   isLockedNotificationPreference,
   lockedNotificationNote,
   toggleNotificationPreference,
+  type NotificationDelivery,
   type NotificationPreference,
   type NotificationToggleFeedback,
 } from "@/lib/notifications";
@@ -17,10 +19,97 @@ interface NotificationPreferencesProps {
   initialFeedback?: NotificationToggleFeedback | null;
 }
 
+const DELIVERIES: readonly { id: NotificationDelivery; label: string; field: string }[] = [
+  { id: "email", label: "E-mail", field: "enabled" },
+  { id: "phone", label: "Telefon", field: "pushEnabled" },
+];
+const DELIVERY_COLUMN = "flex w-14 justify-center";
+
+interface PreferenceRowProps {
+  item: NotificationPreference;
+  /** Karta produktu z powiadomieniami na telefon ma dwie kolumny, a pozostałe sam e-mail. */
+  phoneColumn: boolean;
+  pending: boolean;
+  onToggle: (delivery: NotificationDelivery, checked: boolean) => void;
+}
+
+function PreferenceRow({ item, phoneColumn, pending, onToggle }: PreferenceRowProps) {
+  const id = useId();
+  const locked = isLockedNotificationPreference(item);
+  const deliveries = DELIVERIES.filter(({ id: delivery }) => delivery === "email" || phoneColumn);
+
+  return (
+    <form method="post" action={`/api/notifications/${encodeURIComponent(item.category)}`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+          <label
+            id={`${id}-name`}
+            htmlFor={phoneColumn ? undefined : `${id}-switch-email`}
+            className="block text-sm text-text-secondary"
+          >
+            {item.name}
+          </label>
+          <p id={`${id}-description`} className="mt-0.5 text-xs text-text-tertiary">
+            {item.description}
+            {locked && <span className="mt-1 block text-text-secondary">{lockedNotificationNote(item)}</span>}
+          </p>
+        </div>
+        <div className="ml-auto flex shrink-0">
+          {deliveries.map(({ id: delivery, label }) => {
+            const checked = deliveryState(item, delivery);
+            return (
+              <span key={delivery} className={DELIVERY_COLUMN}>
+                {checked !== null && (
+                  <>
+                    <span id={`${id}-${delivery}`} className="sr-only">
+                      {label}
+                    </span>
+                    <Switch
+                      id={`${id}-switch-${delivery}`}
+                      aria-labelledby={`${id}-name ${id}-${delivery}`}
+                      aria-describedby={`${id}-description`}
+                      checked={locked || checked}
+                      disabled={locked || pending}
+                      aria-busy={pending || undefined}
+                      onCheckedChange={(next) => onToggle(delivery, next)}
+                    />
+                  </>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      {!locked && (
+        <noscript>
+          <div className="mt-2 flex justify-end gap-2">
+            {deliveries.map(({ id: delivery, label, field }) => {
+              const checked = deliveryState(item, delivery);
+              return checked === null ? null : (
+                <Button
+                  key={delivery}
+                  type="submit"
+                  name={field}
+                  value={checked ? "false" : "true"}
+                  variant="outline"
+                  size="sm"
+                >
+                  {checked ? "Wyłącz" : "Włącz"}: {label}
+                  <span className="sr-only">, {item.name}</span>
+                </Button>
+              );
+            })}
+          </div>
+        </noscript>
+      )}
+    </form>
+  );
+}
+
 /**
- * Lista ustawień powiadomień e-mail z podziałem na produkty oraz konto i bezpieczeństwo.
+ * Lista ustawień powiadomień e-mail i na telefon z podziałem na produkty oraz konto i bezpieczeństwo.
  * Z JavaScriptem przełączniki zapisują zmianę przez `PUT`; bez JavaScriptu każdy opcjonalny wiersz
- * udostępnia formularz `POST` na tę samą trasę BFF.
+ * udostępnia przyciski formularza `POST` na tę samą trasę BFF.
  */
 export function NotificationPreferences({ initialPreferences, initialFeedback = null }: NotificationPreferencesProps) {
   const [preferences, setPreferences] = useState<NotificationPreference[]>(initialPreferences);
@@ -29,7 +118,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
 
   const groups = useMemo(() => groupNotificationPreferences(preferences), [preferences]);
 
-  async function handleToggle(item: NotificationPreference, nextEnabled: boolean) {
+  async function handleToggle(item: NotificationPreference, delivery: NotificationDelivery, nextEnabled: boolean) {
     if (isLockedNotificationPreference(item) || pendingCategories.has(item.category)) return;
 
     setPendingCategories((prev) => {
@@ -39,7 +128,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
     });
     setFeedback(null);
 
-    const outcome = await toggleNotificationPreference(item.category, nextEnabled);
+    const outcome = await toggleNotificationPreference(item.category, delivery, nextEnabled);
 
     setPendingCategories((prev) => {
       const next = new Set(prev);
@@ -74,62 +163,34 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
       ) : (
         groups.map((group) => (
           <Card key={group.id} className="p-4">
-            <CardHeader>
+            <CardHeader className="flex-wrap px-0">
               <CardTitle>{group.label}</CardTitle>
+              {group.phone && (
+                <div className="ml-auto flex shrink-0 text-xs text-text-tertiary" aria-hidden>
+                  {DELIVERIES.map(({ id, label }) => (
+                    <span key={id} className={DELIVERY_COLUMN}>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </CardHeader>
+            {group.phone && (
+              <p className="pt-3 text-xs text-text-tertiary">
+                Powiadomienia na telefon działają, gdy włączysz je w aplikacji {group.label} na telefonie.
+              </p>
+            )}
             <ul className="divide-y divide-border-primary">
-              {group.items.map((item) => {
-                const locked = isLockedNotificationPreference(item);
-                const pending = pendingCategories.has(item.category);
-
-                if (locked) {
-                  return (
-                    <li key={item.category} className="py-3">
-                      <SettingToggleRow
-                        label={item.name}
-                        description={
-                          <>
-                            <span className="block">{item.description}</span>
-                            <span className="mt-1 block text-text-secondary">{lockedNotificationNote(item)}</span>
-                          </>
-                        }
-                        checked
-                        disabled
-                      />
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={item.category} className="py-3">
-                    <form
-                      method="post"
-                      action={`/api/notifications/${encodeURIComponent(item.category)}`}
-                      className="flex flex-col gap-2"
-                    >
-                      <input type="hidden" name="enabled" value={item.enabled ? "false" : "true"} />
-                      <SettingToggleRow
-                        label={item.name}
-                        description={item.description}
-                        checked={item.enabled}
-                        disabled={pending}
-                        aria-busy={pending || undefined}
-                        onCheckedChange={(checked) => {
-                          void handleToggle(item, checked);
-                        }}
-                      />
-                      <noscript>
-                        <div className="flex justify-end">
-                          <Button type="submit" variant="outline" size="sm">
-                            {item.enabled ? "Wyłącz" : "Włącz"}
-                            <span className="sr-only"> {item.name}</span>
-                          </Button>
-                        </div>
-                      </noscript>
-                    </form>
-                  </li>
-                );
-              })}
+              {group.items.map((item) => (
+                <li key={item.category} className="py-3">
+                  <PreferenceRow
+                    item={item}
+                    phoneColumn={group.phone}
+                    pending={pendingCategories.has(item.category)}
+                    onToggle={(delivery, checked) => void handleToggle(item, delivery, checked)}
+                  />
+                </li>
+              ))}
             </ul>
           </Card>
         ))

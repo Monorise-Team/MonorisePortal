@@ -1562,6 +1562,16 @@ describe("trasy formularzy Portalu", () => {
         body: { enabled: true },
       });
       expectRedirect(on, "/settings/notifications", { ok: "notification-enabled" });
+
+      const phoneOff = await updateNotificationPreferencePost(
+        post("/api/notifications/kivotasks.assignments", formOf({ pushEnabled: "false" })),
+        { params: Promise.resolve({ category: "kivotasks.assignments" }) },
+      );
+      expect(fakeCore.updateMyNotificationPreference).toHaveBeenLastCalledWith({
+        path: { category: "kivotasks.assignments" },
+        body: { pushEnabled: false },
+      });
+      expectRedirect(phoneOff, "/settings/notifications", { ok: "notification-disabled" });
     });
 
     it("POST odrzuca błędną kategorię lub wartość enabled oraz przekazuje 422 z Core", async () => {
@@ -1613,6 +1623,18 @@ describe("trasy formularzy Portalu", () => {
         data: updated,
         meta: { requestId: expect.any(String) },
         error: null,
+      });
+
+      fakeCore.updateMyNotificationPreference.mockResolvedValueOnce({ ...updated, pushEnabled: true });
+      await updateNotificationPreferencePut(
+        putJson("/api/notifications/kivotasks.assignments", { pushEnabled: true }),
+        {
+          params: Promise.resolve({ category: "kivotasks.assignments" }),
+        },
+      );
+      expect(fakeCore.updateMyNotificationPreference).toHaveBeenLastCalledWith({
+        path: { category: "kivotasks.assignments" },
+        body: { pushEnabled: true },
       });
     });
 

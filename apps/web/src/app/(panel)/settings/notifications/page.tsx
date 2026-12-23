@@ -8,7 +8,7 @@ interface Props {
   searchParams: Promise<{ ok?: string; error?: string }>;
 }
 
-/** Powiadomienia e-mail zalogowanej osoby w bieżącej firmie (kategorie z Core API). */
+/** Powiadomienia e-mail i na telefon zalogowanej osoby w bieżącej firmie (kategorie z Core API). */
 export default async function NotificationsPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
   const { core } = await requirePageSession();
