@@ -6,12 +6,6 @@ export const SETTINGS_STORAGE_PATH = "/settings/storage";
 export const SETTINGS_DATA_EXPORT_PATH = "/settings/data-export";
 export const SETTINGS_SUPPORT_ACCESS_PATH = "/settings/support-access";
 
-/**
- * „Dostęp serwisowy” wejdzie do menu, gdy operator Monorise będzie mógł z niego skorzystać (ADR-0119).
- * Do tego czasu strona działa tylko pod swoim adresem, na przykład z e-maila.
- */
-export const SUPPORT_ACCESS_IN_MENU: boolean = false;
-
 export type SettingsSectionId =
   "appearance" | "notifications" | "days-off" | "storage" | "data-export" | "support-access";
 

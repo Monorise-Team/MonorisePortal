@@ -16,7 +16,9 @@ import {
   SUPPORT_ACCESS_DURATIONS,
   SUPPORT_ACCESS_REASON_MAX_LENGTH,
   formatSupportAccessTime,
-  supportAccessAuthor,
+  isEmergencyAccess,
+  supportAccessEnding,
+  supportAccessFacts,
   supportAccessProducts,
   supportableProducts,
   type SupportAccessGrant,
@@ -69,6 +71,10 @@ export default async function SupportAccessPage({
             <li>Każde wejście zapiszemy w dzienniku firmy.</li>
             <li>Dostęp możesz odwołać w każdej chwili.</li>
           </ul>
+          <p className="text-xs text-text-tertiary">
+            Bez Twojej zgody zespół Monorise wejdzie tylko przy ataku, awarii z utratą danych albo nakazie sądu,
+            najwyżej na 24 godziny. Od razu dostaniesz e-mail z powodem.
+          </p>
           {entitlements.ok ? (
             <GrantForm products={supportableProducts(entitlements.data.items)} />
           ) : (
@@ -93,7 +99,8 @@ export default async function SupportAccessPage({
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge>{grant.status === "REVOKED" ? "Odwołany" : "Wygasł"}</Badge>
+                  {isEmergencyAccess(grant) && <Badge tone="danger">Awaryjny</Badge>}
+                  <Badge>{supportAccessEnding(grant)}</Badge>
                   <HistoryLink grant={grant}>Historia</HistoryLink>
                 </div>
               </li>
@@ -147,22 +154,28 @@ function GrantForm({ products }: { products: readonly string[] }) {
 }
 
 function ActiveGrant({ grant, history }: { grant: SupportAccessGrant; history: readonly AuditLogEntry[] }) {
-  const facts: readonly (readonly [string, string])[] = [
-    ["Działa do", formatSupportAccessTime(grant.expiresAt)],
-    ["Od", formatSupportAccessTime(grant.startsAt)],
-    ["Kto udzielił", supportAccessAuthor(grant)],
-    ...(grant.reason ? [["Powód", grant.reason] as const] : []),
-  ];
+  const emergency = isEmergencyAccess(grant);
   return (
     <Card className="p-4">
       <CardHeader>
         <CardTitle className="overflow-visible whitespace-normal">
           Zespół Monorise widzi: {supportAccessProducts(grant)}
         </CardTitle>
+        {emergency && (
+          <Badge tone="danger" className="shrink-0">
+            Awaryjny
+          </Badge>
+        )}
       </CardHeader>
       <div className="flex flex-col gap-4 text-sm">
+        {emergency && (
+          <p className="max-w-prose text-text-secondary">
+            Ten dostęp działa bez zgody firmy, bo zdarzyło się coś pilnego. Sprawdziły go dwie osoby z zespołu Monorise.
+            Nie da się go odwołać: skończy się sam albo wcześniej, gdy zespół zakończy pracę.
+          </p>
+        )}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          {facts.map(([label, value]) => (
+          {supportAccessFacts(grant).map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-text-tertiary">{label}</dt>
               <dd className="min-w-0 break-words text-text-primary">{value}</dd>
@@ -185,12 +198,14 @@ function ActiveGrant({ grant, history }: { grant: SupportAccessGrant; history: r
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <form method="post" action={`/api/organization/support-access/${grant.id}/revoke`}>
-            <Button type="submit" variant="danger" size="sm">
-              Odwołaj dostęp
-              <span className="sr-only">: {supportAccessProducts(grant)}</span>
-            </Button>
-          </form>
+          {!emergency && (
+            <form method="post" action={`/api/organization/support-access/${grant.id}/revoke`}>
+              <Button type="submit" variant="danger" size="sm">
+                Odwołaj dostęp
+                <span className="sr-only">: {supportAccessProducts(grant)}</span>
+              </Button>
+            </form>
+          )}
           <HistoryLink grant={grant}>Pełna historia w dzienniku</HistoryLink>
         </div>
       </div>

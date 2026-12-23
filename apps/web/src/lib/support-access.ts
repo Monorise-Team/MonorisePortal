@@ -32,9 +32,30 @@ export const formatSupportAccessTime = (iso: string): string => dateTimeFormat.f
 export const supportAccessProducts = (grant: Pick<SupportAccessGrant, "products">): string =>
   listFormat.format(grant.products.map(({ name }) => name));
 
-/** Kto dał dostęp; bez osoby jest tylko dostęp awaryjny. */
-export const supportAccessAuthor = (grant: Pick<SupportAccessGrant, "grantedBy">): string =>
-  grant.grantedBy ? (grant.grantedBy.name ?? "Osoba spoza firmy") : "Zespół Monorise (dostęp awaryjny)";
+/** Dostęp awaryjny działa bez zgody firmy i nie da się go odwołać w Portalu (ADR-0119). */
+export const isEmergencyAccess = (grant: Pick<SupportAccessGrant, "kind">): boolean => grant.kind === "EMERGENCY";
+
+/** Działający dostęp jako lista „nazwa i wartość”: przy zgodzie osoba z firmy, przy awaryjnym dwie z Monorise. */
+export function supportAccessFacts(grant: SupportAccessGrant): readonly (readonly [string, string])[] {
+  const people: readonly (readonly [string, string])[] = grant.emergency
+    ? [
+        ["Prośba", grant.emergency.requestedBy],
+        ["Zatwierdzenie", grant.emergency.approvedBy],
+      ]
+    : [["Kto udzielił", grant.grantedBy?.name ?? "Osoba spoza firmy"]];
+  return [
+    ["Działa do", formatSupportAccessTime(grant.expiresAt)],
+    ["Od", formatSupportAccessTime(grant.startsAt)],
+    ...people,
+    ...(grant.reason ? [["Powód", grant.reason] as const] : []),
+  ];
+}
+
+/** Jak skończył się wcześniejszy dostęp. */
+export const supportAccessEnding = (grant: Pick<SupportAccessGrant, "status" | "revokedByOperator">): string => {
+  if (grant.status !== "REVOKED") return "Wygasł";
+  return grant.revokedByOperator ? "Zakończony przez Monorise" : "Odwołany";
+};
 
 /** Aplikacje, do których firma ma teraz dostęp, bez powtórzeń: tylko na nie Core przyjmie zgodę. */
 export function supportableProducts(
