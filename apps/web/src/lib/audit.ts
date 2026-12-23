@@ -9,6 +9,8 @@ export interface AuditSearchParams {
   actorAccountId?: string;
   action?: string;
   resourceType?: string;
+  /** Wpisy jednej zgody na dostęp serwisowy (ADR-0119); link ze strony „Dostęp serwisowy”. */
+  supportAccessGrantId?: string;
   from?: string;
   to?: string;
   cursor?: string;
@@ -18,6 +20,8 @@ export interface AuditFilters {
   actorAccountId?: string;
   action?: string;
   resourceType?: string;
+  /** Wpisy jednej zgody na dostęp serwisowy (ADR-0119); link ze strony „Dostęp serwisowy”. */
+  supportAccessGrantId?: string;
   from?: string;
   to?: string;
   cursor?: string;
@@ -76,6 +80,9 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "app_access.revoked": "Wyłączono dostęp do aplikacji",
   "entitlement.granted": "Przyznano firmie dostęp do produktu",
   "entitlement.ended": "Zakończono dostęp firmy do produktu",
+  "support_access.granted": "Udzielono dostępu serwisowego zespołowi Monorise",
+  "support_access.revoked": "Odwołano dostęp serwisowy zespołu Monorise",
+  "support_access.expired": "Dostęp serwisowy zespołu Monorise wygasł",
 };
 
 /** Polskie nazwy typów zasobów zapisywanych w dzienniku Core. */
@@ -95,6 +102,7 @@ export const AUDIT_RESOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
   app_access: "Dostęp do aplikacji",
   entitlement: "Dostęp firmy do produktu",
   product: "Produkt",
+  support_access_grant: "Dostęp serwisowy",
 };
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -177,6 +185,8 @@ export function parseAuditFilters(params: AuditSearchParams): ParsedAuditFilters
   const action = cleanParam(params.action, MAX_ACTION_LENGTH);
   const resourceType = cleanParam(params.resourceType, MAX_RESOURCE_TYPE_LENGTH);
   const cursor = cleanParam(params.cursor, MAX_CURSOR_LENGTH);
+  const grantId = params.supportAccessGrantId?.trim();
+  const validGrant = grantId && isId(grantId) ? grantId : undefined;
 
   const fromDate = params.from?.trim();
   const fromIso = fromDate ? dateBoundaryToIso(fromDate, "start") : undefined;
@@ -190,6 +200,7 @@ export function parseAuditFilters(params: AuditSearchParams): ParsedAuditFilters
     ...(validActor ? { actorAccountId: validActor } : {}),
     ...(action ? { action } : {}),
     ...(resourceType ? { resourceType } : {}),
+    ...(validGrant ? { supportAccessGrantId: validGrant } : {}),
     ...(validFrom ? { from: validFrom } : {}),
     ...(validTo ? { to: validTo } : {}),
     ...(cursor ? { cursor } : {}),
@@ -200,13 +211,14 @@ export function parseAuditFilters(params: AuditSearchParams): ParsedAuditFilters
     ...(validActor ? { actorAccountId: validActor } : {}),
     ...(action ? { action } : {}),
     ...(resourceType ? { resourceType } : {}),
+    ...(validGrant ? { supportAccessGrantId: validGrant } : {}),
     ...(fromIso ? { from: fromIso } : {}),
     ...(toIso ? { to: toIso } : {}),
     ...(cursor ? { cursor } : {}),
   };
 
   const dateRangeInvalid = Boolean(validFrom && validTo && validFrom > validTo);
-  const hasActiveFilters = Boolean(validActor || action || resourceType || validFrom || validTo);
+  const hasActiveFilters = Boolean(validActor || action || resourceType || validGrant || validFrom || validTo);
 
   return { filters, query, dateRangeInvalid, hasActiveFilters };
 }
@@ -217,6 +229,7 @@ export function buildAuditHref(filters: AuditFilters, cursor?: string | null): s
   if (filters.actorAccountId) search.set("actorAccountId", filters.actorAccountId);
   if (filters.action) search.set("action", filters.action);
   if (filters.resourceType) search.set("resourceType", filters.resourceType);
+  if (filters.supportAccessGrantId) search.set("supportAccessGrantId", filters.supportAccessGrantId);
   if (filters.from) search.set("from", filters.from);
   if (filters.to) search.set("to", filters.to);
   if (cursor) search.set("cursor", cursor);

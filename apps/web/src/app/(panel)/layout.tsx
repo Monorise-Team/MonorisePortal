@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PanelShell } from "@/components/PanelShell";
 import { contractEndNotice } from "@/lib/contract-end";
+import { SUPPORT_ACCESS_IN_MENU } from "@/lib/settings";
 import { appLinks } from "@/server/app-links";
 import { load, loadOrganization, loadOrganizationUsage, requirePageSession } from "@/server/page";
 
@@ -25,7 +26,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       personName={me.ok ? `${me.data.employee.firstName} ${me.data.employee.lastName}` : null}
       isOwner={isOwner}
       canReadAudit={canReadAudit}
-      settingsAccess={{ storage: isOwner || usage.ok, dataExport: isOwner }}
+      settingsAccess={{
+        storage: isOwner || usage.ok,
+        dataExport: isOwner,
+        supportAccess: isOwner && SUPPORT_ACCESS_IN_MENU,
+      }}
       apps={me.ok ? me.data.apps : null}
       appLinks={me.ok ? appLinks(me.data.apps, me.data.account.email) : {}}
       contractEnd={organization.ok ? contractEndNotice(organization.data, isOwner) : null}

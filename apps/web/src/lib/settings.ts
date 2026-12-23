@@ -4,8 +4,16 @@ export const SETTINGS_PATH = "/settings";
 export const SETTINGS_NOTIFICATIONS_PATH = "/settings/notifications";
 export const SETTINGS_STORAGE_PATH = "/settings/storage";
 export const SETTINGS_DATA_EXPORT_PATH = "/settings/data-export";
+export const SETTINGS_SUPPORT_ACCESS_PATH = "/settings/support-access";
 
-export type SettingsSectionId = "appearance" | "notifications" | "days-off" | "storage" | "data-export";
+/**
+ * „Dostęp serwisowy” wejdzie do menu, gdy operator Monorise będzie mógł z niego skorzystać (ADR-0119).
+ * Do tego czasu strona działa tylko pod swoim adresem, na przykład z e-maila.
+ */
+export const SUPPORT_ACCESS_IN_MENU: boolean = false;
+
+export type SettingsSectionId =
+  "appearance" | "notifications" | "days-off" | "storage" | "data-export" | "support-access";
 
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "appearance";
 
@@ -55,6 +63,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     description: "Dla całej firmy, tylko dla właściciela. Wszystkie dane firmy ze wszystkich aplikacji Monorise.",
     shortcut: "g e",
   },
+  {
+    id: "support-access",
+    href: SETTINGS_SUPPORT_ACCESS_PATH,
+    label: "Dostęp serwisowy",
+    description: "Dla całej firmy, tylko dla właściciela. Czasowy wgląd zespołu Monorise, gdy potrzebujesz pomocy.",
+    shortcut: "g h",
+  },
 ];
 
 /** Dostęp osoby do sekcji całej firmy; o samych danych i tak decyduje Core. */
@@ -63,15 +78,18 @@ export interface SettingsAccess {
   readonly storage: boolean;
   /** „Eksport danych”: tylko Owner. */
   readonly dataExport: boolean;
+  /** „Dostęp serwisowy”: tylko Owner. */
+  readonly supportAccess: boolean;
 }
 
-export const NO_SETTINGS_ACCESS: SettingsAccess = { storage: false, dataExport: false };
+export const NO_SETTINGS_ACCESS: SettingsAccess = { storage: false, dataExport: false, supportAccess: false };
 
 /** Sekcje widoczne dla osoby. */
 export function visibleSettingsSections(access: SettingsAccess): readonly SettingsSectionMeta[] {
   return SETTINGS_SECTIONS.filter((section) => {
     if (section.id === "storage") return access.storage;
     if (section.id === "data-export") return access.dataExport;
+    if (section.id === "support-access") return access.supportAccess;
     return true;
   });
 }
