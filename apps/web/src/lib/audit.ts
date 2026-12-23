@@ -61,6 +61,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "data_request.product_completed": "Aplikacja usunęła dane osoby",
   "account.deactivated": "Wyłączono konto pracownika",
   "account.reactivated": "Przywrócono konto pracownika",
+  "account.mfa.owner_reset": "Zespół Monorise zresetował MFA Ownera",
   "invitation.created": "Wysłano zaproszenie pracownika",
   "invitation.resent": "Ponownie wysłano zaproszenie pracownika",
   "invitation.revoked": "Cofnięto zaproszenie pracownika",
@@ -81,7 +82,11 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "entitlement.granted": "Przyznano firmie dostęp do produktu",
   "entitlement.ended": "Zakończono dostęp firmy do produktu",
   "support_access.granted": "Udzielono dostępu serwisowego zespołowi Monorise",
+  "support_access.entered": "Operator Monorise wszedł do aplikacji w trybie wsparcia",
   "support_access.revoked": "Odwołano dostęp serwisowy zespołu Monorise",
+  "support_access.emergency_requested": "Zespół Monorise poprosił o dostęp awaryjny",
+  "support_access.emergency_rejected": "Zespół Monorise odrzucił prośbę o dostęp awaryjny",
+  "support_access.emergency_granted": "Zespół Monorise uruchomił dostęp awaryjny bez zgody Ownera",
   "support_access.expired": "Dostęp serwisowy zespołu Monorise wygasł",
 };
 
@@ -103,6 +108,7 @@ export const AUDIT_RESOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
   entitlement: "Dostęp firmy do produktu",
   product: "Produkt",
   support_access_grant: "Dostęp serwisowy",
+  emergency_access_request: "Prośba o dostęp awaryjny",
 };
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
