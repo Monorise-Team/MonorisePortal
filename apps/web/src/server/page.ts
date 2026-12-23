@@ -34,6 +34,12 @@ export async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
   }
 }
 
+/** Firma z Core, raz na wyświetlenie strony: potrzebuje jej pasek po końcu umowy i strona „Firma”. */
+export const loadOrganization = cache(async () => {
+  const { core } = await requirePageSession();
+  return load(() => core.getOrganization());
+});
+
 /**
  * Zużycie zasobów firmy (ADR-0121), raz na wyświetlenie strony. Core odpowiada tylko Ownerowi i osobom zarządzającym
  * firmą, więc ten sam odczyt decyduje, czy pokazać sekcję „Miejsce na pliki”.

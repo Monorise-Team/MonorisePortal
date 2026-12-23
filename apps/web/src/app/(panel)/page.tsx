@@ -19,7 +19,7 @@ import {
   getTimeZoneOptions,
   serializeWorkScheduleKey,
 } from "@/lib/work-schedule";
-import { load, requirePageSession } from "@/server/page";
+import { load, loadOrganization, requirePageSession } from "@/server/page";
 
 interface Props {
   searchParams: Promise<{ ok?: string; error?: string }>;
@@ -33,7 +33,7 @@ interface Props {
 export default async function CompanyPage({ searchParams }: Props) {
   const { ok, error } = await searchParams;
   const { core } = await requirePageSession();
-  const [me, organization] = await Promise.all([load(() => core.getMe()), load(() => core.getOrganization())]);
+  const [me, organization] = await Promise.all([load(() => core.getMe()), loadOrganization()]);
   const isOwner = me.ok && me.data.account.isOwner;
   const [employees, assignments, roles] = await Promise.all([
     isOwner ? load(() => core.listEmployees({ query: { limit: 100 } })) : Promise.resolve(null),

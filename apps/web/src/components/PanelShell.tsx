@@ -5,6 +5,7 @@ import {
   AppShell,
   AppSwitcher,
   Avatar,
+  Banner,
   Card,
   CommandPalette,
   ShortcutsHelp,
@@ -36,7 +37,14 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { SETTINGS_PATH, isSettingsPathname, visibleSettingsSections, type SettingsAccess } from "@/lib/settings";
+import type { ContractEndNotice } from "@/lib/contract-end";
+import {
+  SETTINGS_DATA_EXPORT_PATH,
+  SETTINGS_PATH,
+  isSettingsPathname,
+  visibleSettingsSections,
+  type SettingsAccess,
+} from "@/lib/settings";
 import { switchAccountHref } from "@/lib/switch-account";
 import type { AppLinks } from "@/server/app-links";
 import { SETTINGS_SECTION_ICONS, SettingsAccessContext } from "./SettingsNavigation";
@@ -100,6 +108,8 @@ interface PanelShellProps {
   apps: AppSwitcherApps | null;
   /** Adresy pozostałych aplikacji, policzone na serwerze. */
   appLinks: AppLinks;
+  /** Termin usunięcia danych firmy po końcu umowy (ADR-0120); `null`, gdy umowa trwa. */
+  contractEnd: ContractEndNotice | null;
   children: ReactNode;
 }
 
@@ -126,6 +136,7 @@ function ShellContent({
   settingsAccess,
   apps,
   appLinks,
+  contractEnd,
   children,
 }: PanelShellProps) {
   const pathname = usePathname();
@@ -290,6 +301,31 @@ function ShellContent({
       {/* `relative`: ukryte etykiety (`sr-only`, pozycja absolutna) zostają w przewijanym obszarze, a nie wydłużają strony */}
       <Card surface="reading" className="relative min-w-0 flex-1 overflow-y-auto">
         <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
+          {contractEnd && (
+            // Pasek jest na każdej stronie, więc nie przerywa czytnikowi ekranu jak `alert`
+            <Banner
+              role="note"
+              tone="warning"
+              title={contractEnd.title}
+              message={
+                <>
+                  {contractEnd.message}
+                  {contractEnd.showExport && !pathname.startsWith(SETTINGS_DATA_EXPORT_PATH) && (
+                    <>
+                      {" "}
+                      <a
+                        href={SETTINGS_DATA_EXPORT_PATH}
+                        onClick={navigate(SETTINGS_DATA_EXPORT_PATH)}
+                        className="font-medium whitespace-nowrap text-text-primary underline underline-offset-2"
+                      >
+                        Przejdź do eksportu
+                      </a>
+                    </>
+                  )}
+                </>
+              }
+            />
+          )}
           <SettingsAccessContext.Provider value={settingsAccess}>{children}</SettingsAccessContext.Provider>
         </main>
       </Card>
@@ -341,7 +377,7 @@ function SidebarHeader({
   isOwner,
   apps,
   appLinks,
-}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess">) {
+}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess" | "contractEnd">) {
   const { collapsed } = useSidebar();
   const switcher = apps && (
     <AppSwitcher
