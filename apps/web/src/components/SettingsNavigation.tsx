@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsLayout, type SettingsNavItem } from "@monorise-team/ui";
-import { Bell, CalendarDays, Download, HardDrive, Palette } from "lucide-react";
+import { Bell, CalendarDays, Download, HardDrive, LifeBuoy, Palette } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import {
@@ -19,6 +19,7 @@ export const SETTINGS_SECTION_ICONS: Record<SettingsSectionId, ReactNode> = {
   "days-off": <CalendarDays size={16} />,
   storage: <HardDrive size={16} />,
   "data-export": <Download size={16} />,
+  "support-access": <LifeBuoy size={16} />,
 };
 
 /** Sekcje całej firmy dostępne dla zalogowanej osoby; wartość z układu panelu przekazuje `PanelShell`. */
@@ -36,6 +37,7 @@ export function SettingsNavigation({ children }: { children: ReactNode }) {
       visibleSettingsSections({
         storage: access.storage || activeId === "storage",
         dataExport: access.dataExport || activeId === "data-export",
+        supportAccess: access.supportAccess || activeId === "support-access",
       }).map((section) => ({
         id: section.id,
         label: section.label,

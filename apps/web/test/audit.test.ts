@@ -64,6 +64,14 @@ describe("filtry i formatowanie dziennika zdarzeń", () => {
     expect(reversed.hasActiveFilters).toBe(true);
   });
 
+  it("zawęża dziennik do jednej zgody na dostęp serwisowy i trzyma ją w linkach", () => {
+    const { filters, query, hasActiveFilters } = parseAuditFilters({ supportAccessGrantId: ACCOUNT_ID });
+    expect(query).toEqual({ limit: AUDIT_PAGE_LIMIT, supportAccessGrantId: ACCOUNT_ID });
+    expect(hasActiveFilters).toBe(true);
+    expect(buildAuditHref(filters, "cursor-2")).toBe(`/audit?supportAccessGrantId=${ACCOUNT_ID}&cursor=cursor-2`);
+    expect(parseAuditFilters({ supportAccessGrantId: "abc" }).query).toEqual({ limit: AUDIT_PAGE_LIMIT });
+  });
+
   it("buduje link do następnej strony z zachowaniem filtrów oraz link do początku", () => {
     const filters = {
       actorAccountId: ACCOUNT_ID,

@@ -62,6 +62,8 @@ const fakeCore = {
   updateMyNotificationPreference: vi.fn(),
   createDataExport: vi.fn(),
   createDataExportDownload: vi.fn(),
+  createSupportAccessGrant: vi.fn(),
+  revokeSupportAccessGrant: vi.fn(),
 };
 
 vi.mock("@/server/auth", () => ({
@@ -114,6 +116,8 @@ import { POST as addDomainPost } from "@/app/api/organization/domains/route";
 import { POST as setMfaRequirementPost } from "@/app/api/organization/mfa-requirement/route";
 import { POST as transferOwnerPost } from "@/app/api/organization/owner/route";
 import { POST as updateOrganizationPost } from "@/app/api/organization/route";
+import { POST as revokeSupportAccessPost } from "@/app/api/organization/support-access/[grantId]/revoke/route";
+import { POST as grantSupportAccessPost } from "@/app/api/organization/support-access/route";
 import { POST as removeRoleAssignmentPost } from "@/app/api/role-assignments/[assignmentId]/remove/route";
 import { POST as createRoleAssignmentPost } from "@/app/api/role-assignments/route";
 import { POST as archiveRolePost } from "@/app/api/roles/[roleId]/archive/route";
@@ -1068,6 +1072,58 @@ describe("trasy formularzy Portalu", () => {
       const reason = "Nie znaleziono pliku eksportu";
       fakeCore.createDataExportDownload.mockRejectedValueOnce(coreError("NOT_FOUND", reason, 404));
       expectRedirect(await download(UUID_1, UUID_2), page, { error: "NOT_FOUND" }, reason);
+    });
+  });
+
+  describe("POST /api/organization/support-access", () => {
+    const page = "/settings/support-access";
+    const grant = (entries: Array<[string, string]>) =>
+      grantSupportAccessPost(post("/api/organization/support-access", formOf(entries)));
+    const revoke = (grantId: string) =>
+      revokeSupportAccessPost(post(`/api/organization/support-access/${grantId}/revoke`), {
+        params: Promise.resolve({ grantId }),
+      });
+
+    it("udziela dostępu do wybranych aplikacji z Idempotency-Key, a pustego powodu nie wysyła", async () => {
+      const fields: Array<[string, string]> = [
+        ["products", "timotime"],
+        ["products", "kivotasks"],
+        ["durationHours", "48"],
+        ["idempotencyKey", UUID_2],
+      ];
+      expectRedirect(await grant([...fields, ["reason", " Zgłoszenie 123 "]]), page, { ok: "support-access-granted" });
+      const products = ["timotime", "kivotasks"];
+      expect(fakeCore.createSupportAccessGrant).toHaveBeenLastCalledWith({
+        body: { products, durationHours: 48, reason: "Zgłoszenie 123" },
+        headers: { "Idempotency-Key": UUID_2 },
+      });
+      await grant([...fields, ["reason", "  "]]);
+      expect(fakeCore.createSupportAccessGrant).toHaveBeenLastCalledWith({
+        body: { products, durationHours: 48 },
+        headers: { "Idempotency-Key": UUID_2 },
+      });
+    });
+
+    it("bez aplikacji albo z czasem spoza listy wraca z powodem, bez pytania Core", async () => {
+      const error = { error: "VALIDATION_FAILED" };
+      expectRedirect(await grant([["durationHours", "48"]]), page, error, "Wybierz co najmniej jedną aplikację.");
+      for (const hours of ["", "0", "5", "720"]) {
+        const response = await grant([
+          ["products", "timotime"],
+          ["durationHours", hours],
+        ]);
+        expectRedirect(response, page, error, "Wybierz czas z listy.");
+      }
+      expect(fakeCore.createSupportAccessGrant).not.toHaveBeenCalled();
+    });
+
+    it("odwołuje dostęp, a przy zakończonym pokazuje powód z Core", async () => {
+      expectRedirect(await revoke(UUID_1), page, { ok: "support-access-revoked" });
+      expect(fakeCore.revokeSupportAccessGrant).toHaveBeenCalledWith({ path: { grantId: UUID_1 } });
+      const reason = "Ta zgoda już nie działa";
+      fakeCore.revokeSupportAccessGrant.mockRejectedValueOnce(coreError("CONFLICT", reason, 409));
+      expectRedirect(await revoke(UUID_1), page, { error: "CONFLICT" }, reason);
+      expectRedirect(await revoke("abc"), page, { error: "VALIDATION_FAILED" });
     });
   });
 

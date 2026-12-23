@@ -57,6 +57,10 @@ export default async function AuditPage({ searchParams }: Props) {
       )}
       {audit && !audit.ok && <Banner tone="danger" message={messageFor(LOAD_MESSAGES, audit.code) ?? audit.code} />}
 
+      {filters.supportAccessGrantId && (
+        <Banner tone="neutral" message="Widzisz tylko wpisy jednego dostępu serwisowego zespołu Monorise." />
+      )}
+
       <Card className="p-4">
         <CardHeader>
           <CardTitle>Filtry</CardTitle>
@@ -93,6 +97,9 @@ export default async function AuditPage({ searchParams }: Props) {
               </option>
             ))}
           </Select>
+          {filters.supportAccessGrantId && (
+            <input type="hidden" name="supportAccessGrantId" value={filters.supportAccessGrantId} />
+          )}
           <TextField name="from" type="date" label="Od dnia" defaultValue={filters.from ?? ""} />
           <TextField name="to" type="date" label="Do dnia" defaultValue={filters.to ?? ""} />
           <div className="flex flex-wrap items-end gap-2">
