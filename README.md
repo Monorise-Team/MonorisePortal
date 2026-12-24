@@ -82,6 +82,13 @@ Jeśli repozytorium albo git worktree nie leży obok katalogu `MonoriseCore`, ws
 CORE_OAUTH_SECRETS_FILE=/sciezka/do/MonoriseCore/apps/auth/.data/oauth-clients.json pnpm setup:env
 ```
 
+## Kontener dla serwerów
+
+Panel działa na serwerach jako obraz kontenera (ADR-0125). Workflow `Containers` buduje go wspólnym przepisem z [Monorise-Team/.github](https://github.com/Monorise-Team/.github/tree/main/containers) i uruchamia z ustawieniami produkcyjnymi. Ustawienia próby są w `apps/web/container.json`.
+
+- Obraz nie zawiera adresów ani sekretów: serwer bierze je ze zmiennych środowiskowych.
+- Wymagane ustawienia wymienia `apps/web/src/server/required-settings.ts`. Gdy na serwerze któregoś brakuje, `/api/health` zwraca błąd, a jego nazwa jest w logach. Nowe wymagane ustawienie dopisz tam i do `container.json`.
+
 ## Test na żywo
 
 1. Uruchom lokalnie MonoriseCore (baza danych, serwer logowania i Core API) oraz pocztę testową Mailpit (`http://localhost:8125`).

@@ -1,0 +1,10 @@
+{
+  "env": {
+    "PORTAL_APP_URL": "https://app.smoke.test",
+    "PORTAL_OAUTH_CLIENT_SECRET": "{clientSecret}",
+    "PORTAL_SESSION_SECRET": "{random}",
+    "KIVOTASKS_APP_URL": "https://kivotasks.smoke.test"
+  },
+  "page": "/signed-out",
+  "health": "/api/health"
+}
