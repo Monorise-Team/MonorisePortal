@@ -61,6 +61,8 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "data_request.product_completed": "Aplikacja usunęła dane osoby",
   "account.deactivated": "Wyłączono konto pracownika",
   "account.reactivated": "Przywrócono konto pracownika",
+  "account.qr_sign_in.approved": "Zalogowano telefon kodem QR",
+  "account.qr_sign_in.rejected": "Odrzucono logowanie telefonu kodem QR (błędny numer)",
   "account.mfa.owner_reset": "Zespół Monorise zresetował MFA Ownera",
   "invitation.created": "Wysłano zaproszenie pracownika",
   "invitation.resent": "Ponownie wysłano zaproszenie pracownika",

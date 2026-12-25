@@ -32,6 +32,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Smartphone,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -108,6 +109,8 @@ interface PanelShellProps {
   apps: AppSwitcherApps | null;
   /** Adresy pozostałych aplikacji, policzone na serwerze. */
   appLinks: AppLinks;
+  /** Kod QR do zalogowania telefonu na stronie konta w Core (ADR-0126). */
+  phoneSignInUrl: string;
   /** Termin usunięcia danych firmy po końcu umowy (ADR-0120); `null`, gdy umowa trwa. */
   contractEnd: ContractEndNotice | null;
   children: ReactNode;
@@ -136,6 +139,7 @@ function ShellContent({
   settingsAccess,
   apps,
   appLinks,
+  phoneSignInUrl,
   contractEnd,
   children,
 }: PanelShellProps) {
@@ -232,6 +236,14 @@ function ShellContent({
             onSelect: () => setHelpOpen(true),
           },
           {
+            id: "phone-sign-in",
+            label: "Zaloguj telefon",
+            description: "Pokaż kod QR dla aplikacji na telefonie",
+            icon: <Smartphone size={16} />,
+            keywords: ["kod qr", "komórka", "aplikacja"],
+            onSelect: () => window.location.assign(phoneSignInUrl),
+          },
+          {
             id: "switch-account",
             label: "Przełącz konto",
             icon: <ArrowLeftRight size={16} />,
@@ -248,7 +260,7 @@ function ShellContent({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `go` zależy tylko od routera
-    [router, visibleSections],
+    [router, visibleSections, phoneSignInUrl],
   );
 
   return (
@@ -264,6 +276,7 @@ function ShellContent({
               active={isActive(SETTINGS_ENTRY.href)}
               onClick={navigate(SETTINGS_ENTRY.href)}
             />
+            <SidebarLink href={phoneSignInUrl} icon={<Smartphone size={16} />} label="Zaloguj telefon" />
             <SidebarItem
               type="button"
               icon={<ArrowLeftRight size={16} />}
@@ -377,7 +390,7 @@ function SidebarHeader({
   isOwner,
   apps,
   appLinks,
-}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess" | "contractEnd">) {
+}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess" | "phoneSignInUrl" | "contractEnd">) {
   const { collapsed } = useSidebar();
   const switcher = apps && (
     <AppSwitcher

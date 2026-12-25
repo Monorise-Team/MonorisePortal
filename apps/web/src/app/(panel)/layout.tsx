@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PanelShell } from "@/components/PanelShell";
 import { contractEndNotice } from "@/lib/contract-end";
 import { appLinks } from "@/server/app-links";
+import { config } from "@/server/config";
 import { load, loadOrganization, loadOrganizationUsage, requirePageSession } from "@/server/page";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       }}
       apps={me.ok ? me.data.apps : null}
       appLinks={me.ok ? appLinks(me.data.apps, me.data.account.email) : {}}
+      phoneSignInUrl={new URL("/account#phone", config.coreAuthUrl).toString()}
       contractEnd={organization.ok ? contractEndNotice(organization.data, isOwner) : null}
     >
       {children}
