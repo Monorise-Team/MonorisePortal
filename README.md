@@ -41,6 +41,10 @@ Przykład: Jan nie pracuje już w Acme. Anna wyłącza konto Jana, wybiera „Us
 
 Warunki sprawdza Core (`POST /core/v1/employees/{id}/anonymize`), a stan pochodzi z `GET /core/v1/data-requests`. Teksty i warunki widoczności są w `apps/web/src/lib/data-removal.ts`.
 
+## Logowanie telefonu
+
+„Zaloguj telefon” w stopce paska bocznego i w palecie poleceń prowadzi na stronę konta Monorise w Core, od razu do sekcji z kodem QR (ADR-0126). Portal nie zna kodu ani go nie pokazuje. Udane logowanie i odrzucony numer są w dzienniku firmy.
+
 ## Przełącznik aplikacji
 
 Obok nazwy firmy na górze paska bocznego jest siatka kafli z aplikacjami, z których osoba może korzystać (ADR-0118, `AppSwitcher` z `@monorise-team/ui`). Lista pochodzi z `GET /core/v1/me` (`apps`), a adresy z `@monorise-team/config/apps`: lokalne dla `*.localhost`, produkcyjne dla `portal.monorise.studio`. Link prowadzi przez logowanie aplikacji z `login_hint`, więc osoba zostaje na tym samym koncie. W środowisku podglądu adresów aplikacji jeszcze nie ma, więc przełącznik się nie pokazuje. Nie pokazuje się też, gdy osoba ma tylko Portal.
