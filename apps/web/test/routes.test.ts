@@ -62,6 +62,8 @@ const fakeCore = {
   updateMyNotificationPreference: vi.fn(),
   createDataExport: vi.fn(),
   createDataExportDownload: vi.fn(),
+  updateBillingProfile: vi.fn(),
+  createInvoiceDownload: vi.fn(),
   createSupportAccessGrant: vi.fn(),
   revokeSupportAccessGrant: vi.fn(),
 };
@@ -93,6 +95,8 @@ vi.mock("@/server/core", () => ({
 
 import { POST as revokeAppAccessPost } from "@/app/api/app-access/[appAccessId]/revoke/route";
 import { POST as grantAppAccessPost } from "@/app/api/app-access/route";
+import { POST as downloadInvoicePost } from "@/app/api/billing/invoices/[invoiceId]/files/[file]/download/route";
+import { POST as updateBillingProfilePost } from "@/app/api/billing/profile/route";
 import { POST as anonymizeEmployeePost } from "@/app/api/employees/[employeeId]/anonymize/route";
 import { POST as deactivateEmployeePost } from "@/app/api/employees/[employeeId]/deactivate/route";
 import { POST as resetEmployeeMfaPost } from "@/app/api/employees/[employeeId]/mfa-reset/route";
@@ -1034,6 +1038,69 @@ describe("trasy formularzy Portalu", () => {
         { error: "CONFLICT" },
         reason,
       );
+    });
+  });
+
+  describe("rozliczenia (ADR-0127)", () => {
+    const profile = {
+      legalName: "Acme Sp. z o.o.",
+      taxId: "123-456-32-18",
+      addressLine1: "ul. Prosta 1",
+      addressLine2: " ",
+      postalCode: "00-001",
+      city: "Warszawa",
+      countryCode: "PL",
+      invoiceEmail: "ksiegowosc@acme.test",
+    };
+
+    it("zapisuje dane do faktury i wraca na „Rozliczenia”", async () => {
+      const response = await updateBillingProfilePost(post("/api/billing/profile", formOf(profile)));
+      expect(fakeCore.updateBillingProfile).toHaveBeenCalledWith({ body: { ...profile, addressLine2: null } });
+      expect(response.headers.get("Location")).toBe("http://portal.localhost:3400/billing?ok=billing-profile-saved");
+    });
+
+    it("pokazuje powód odmowy z Core bez nazwy technicznej pola", async () => {
+      fakeCore.updateBillingProfile.mockRejectedValueOnce(
+        new CoreApiError({
+          status: 422,
+          code: "VALIDATION_FAILED",
+          message: "Błędne dane wejściowe",
+          details: [{ field: "taxId", message: "Podaj poprawny NIP" }],
+          requestId: "req-1",
+        }),
+      );
+      const response = await updateBillingProfilePost(
+        new Request("http://portal.localhost:3400/api/billing/profile", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: formOf(profile),
+        }),
+      );
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toMatchObject({ ok: false, message: "Podaj poprawny NIP" });
+    });
+
+    it("przekierowuje do pliku z Core i nie przyjmuje innej nazwy pliku", async () => {
+      const url = "https://pliki.monorise.test/invoices/1?podpis=abc";
+      fakeCore.createInvoiceDownload.mockResolvedValueOnce({ url, expiresAt: "2026-12-25T12:05:00.000Z" });
+      const download = (invoiceId: string, file: string) =>
+        downloadInvoicePost(post(`/api/billing/invoices/${invoiceId}/files/${file}/download`), {
+          params: Promise.resolve({ invoiceId, file }),
+        });
+
+      const response = await download(UUID_1, "upo");
+      expect(fakeCore.createInvoiceDownload).toHaveBeenCalledWith({ path: { invoiceId: UUID_1, file: "upo" } });
+      expect(response.headers.get("Location")).toBe(url);
+      expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+
+      for (const [invoiceId, file] of [
+        [UUID_1, "zip"],
+        ["abc", "pdf"],
+      ] as const) {
+        const rejected = await download(invoiceId, file);
+        expect(rejected.headers.get("Location")).toBe("http://portal.localhost:3400/billing?error=VALIDATION_FAILED");
+      }
+      expect(fakeCore.createInvoiceDownload).toHaveBeenCalledTimes(1);
     });
   });
 

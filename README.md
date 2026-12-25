@@ -9,6 +9,7 @@ Panel klienta Monorise (`portal.monorise.studio`): Owner i administratorzy firmy
 - **Struktura** (`/structure` i `/structure/[unitId]`) — drzewo oddziałów, działów i zespołów, dodawanie jednostek, zmiana nazwy, przypisywanie członków i kierowników oraz archiwizacja jednostki.
 - **Role** (`/roles` i `/roles/[roleId]`) — gotowe role Core i produktów oraz własne role firmy, tworzenie kopii roli, zmiana nazwy, opisu i uprawnień własnej roli, przypisywanie (także osobom z wysłanym zaproszeniem) i odbieranie ról w firmie albo w wybranej jednostce oraz archiwizacja własnej roli.
 - **Aplikacje** (`/apps`) — aktywne i historyczne uprawnienia firmy do produktów (np. TimoTime) oraz nadawanie i odbieranie dostępu pracownikom z aktywnym lub zaproszonym kontem.
+- **Rozliczenia** (`/billing`, tylko z uprawnieniem do faktur) — faktury za Monorise z KSeF (ADR-0127): kwota, okres, termin i stan płatności, dane do przelewu z przyciskami „Kopiuj” (numer konta, kwota po korektach, numer KSeF jako tytuł), pobieranie PDF, XML i UPO oraz „Sprawdź w KSeF”. Korekta jest osobną pozycją z różnicą kwoty. Na dole są dane do faktury. Adres pliku powstaje dopiero po kliknięciu i jest ważny 5 minut.
 - **Dziennik** (`/audit`) — dziennik zdarzeń firmy od najnowszych z filtrowaniem (osoba, zdarzenie, typ zasobu, zakres dat), rozwijanymi szczegółami (`metadata` oczyszczone przez Core) i stronicowaniem kursorem.
 - **Ustawienia** (`/settings`) — jedno miejsce z sekcjami: **Wygląd** (`/settings`, lokalne ustawienia motywu i tła w przeglądarce), **Powiadomienia** (`/settings/notifications`, ustawienia powiadomień e-mail i na telefon zalogowanej osoby pogrupowane według produktów oraz grupy „Konto i bezpieczeństwo”, z osobnym włączaniem e-maila i telefonu w opcjonalnych kategoriach (kolumna „Telefon” tylko w produktach z powiadomieniami push, ADR-0124) oraz zablokowanymi wiadomościami o logowaniu i bezpieczeństwie; stary adres `/notifications` przekierowuje tutaj), **Dni wolne** (`/settings/days-off`, wspólny kalendarz polskich świąt ustawowych i dni wolnych wyznaczonych przez firmę z przełącznikiem bieżącego i kolejnego roku, podpowiedzią o świętach przypadających w sobotę z art. 130 § 2 KP oraz dodawaniem i usuwaniem dni wolnych firmy), **Miejsce na pliki** (`/settings/storage`, tylko dla Ownera i osób z `core.organization.manage` w całej firmie: zajęte miejsce ze wspólnego limitu firmy, podział na aplikacje z datą ich ostatniego raportu i podpowiedź przy 80% i 100%, ADR-0121), **Eksport danych** (`/settings/data-export`, tylko dla właściciela: zlecenie eksportu raz na 24 godziny, stan każdej aplikacji i pliki do pobrania przez 7 dni; adres pliku powstaje dopiero po kliknięciu i jest ważny 5 minut, ADR-0120) i **Dostęp serwisowy** (`/settings/support-access`, tylko dla właściciela: czasowy wgląd zespołu Monorise w wybrane aplikacje, historia każdego dostępu i odwołanie; dostęp awaryjny z powodem i dwiema osobami z Monorise, bez przycisku odwołania, ADR-0119).
 
@@ -30,8 +31,18 @@ Portal ukrywa formularze tam, gdzie z góry wiadomo, że nie da się wykonać ak
 | Role (tworzenie, edycja uprawnień, archiwizacja)                                                  | `core.roles.manage` w całej firmie albo właściciel                                              |
 | Przypisania ról (nadanie i odebranie)                                                             | `core.roles.assign` w docelowym zakresie oraz posiadanie nadawanych uprawnień (albo właściciel) |
 | Dostęp do aplikacji (nadanie i odebranie)                                                         | `core.app_access.manage` obejmujące jednostki pracownika (albo w całej firmie) lub właściciel   |
+| Faktury za Monorise (odczyt i pobieranie)                                                         | `core.billing.read` w całej firmie albo właściciel                                              |
+| Dane do faktury (zmiana)                                                                          | `core.billing.manage` w całej firmie albo właściciel                                            |
 | Dziennik zdarzeń (odczyt)                                                                         | `core.audit.read` w całej firmie albo właściciel                                                |
 | Ustawienia powiadomień e-mail (własne konto)                                                      | Zalogowane konto w bieżącej firmie (bez dodatkowych uprawnień administratora)                   |
+
+## Rozliczenia
+
+Faktury dodaje zespół Monorise w MonoriseAdmin, a osoby od rozliczeń dostają wtedy e-mail z linkiem do `/billing`. Gotowa rola „Rozliczenia” daje tylko faktury i dane do faktury, bez władzy nad pracownikami.
+
+Przykład: księgowa Ewa z Acme ma rolę „Rozliczenia”. Dostaje e-mail o fakturze na 1230 zł, otwiera Portal, kopiuje dane do przelewu i pobiera PDF. Tydzień później przychodzi korekta na -246 zł, więc przy fakturze widać „Do zapłaty po korekcie: 984,00 zł”.
+
+Stan płatności i kwotę po korektach liczy Core, a wpłatę zaznacza zespół Monorise. Teksty i dane do przelewu są w `apps/web/src/lib/billing.ts`.
 
 ## Usunięcie danych osoby
 
@@ -53,7 +64,7 @@ Obok nazwy firmy na górze paska bocznego jest siatka kafli z aplikacjami, z kt�
 
 - `⌘K` / `Ctrl+K` — paleta poleceń
 - `Shift+?` — podgląd skrótów klawiszowych
-- `g f` — Firma, `g p` — Pracownicy, `g s` — Struktura, `g r` — Role, `g a` — Aplikacje, `g d` — Dziennik (gdy osoba ma dostęp), `g o` — Ustawienia, `g w` — Wygląd, `g n` — Powiadomienia, `g k` — Dni wolne
+- `g f` — Firma, `g p` — Pracownicy, `g s` — Struktura, `g r` — Role, `g a` — Aplikacje, `g l` — Rozliczenia i `g d` — Dziennik (gdy osoba ma dostęp), `g o` — Ustawienia, `g w` — Wygląd, `g n` — Powiadomienia, `g k` — Dni wolne
 
 ## Jak działa sesja
 

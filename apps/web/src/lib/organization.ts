@@ -33,10 +33,11 @@ export function formatDomainDateTime(iso: string): string {
 }
 
 /**
- * Sprawdza na podstawie własnych przypisań i aktywnych ról, czy konto ma aktywne uprawnienie
- * `core.organization.manage` w zakresie całej firmy (`ORGANIZATION`). Ostateczną kontrolę zawsze wykonuje Core.
+ * Sprawdza na podstawie własnych przypisań i aktywnych ról, czy konto ma aktywne uprawnienie w zakresie całej firmy
+ * (`ORGANIZATION`). Ostateczną kontrolę zawsze wykonuje Core.
  */
-export function hasOrganizationManagePermission(
+export function hasCompanyPermission(
+  permission: string,
   assignments: readonly RoleAssignment[],
   roles: readonly Role[],
   now: Date = new Date(),
@@ -50,9 +51,15 @@ export function hasOrganizationManagePermission(
     if (assignment.validUntil && Date.parse(assignment.validUntil) <= nowMs) return false;
     const role = rolesById.get(assignment.roleId);
     if (!role || role.archivedAt !== null) return false;
-    return role.permissions.includes(ORGANIZATION_MANAGE_PERMISSION);
+    return role.permissions.includes(permission);
   });
 }
+
+export const hasOrganizationManagePermission = (
+  assignments: readonly RoleAssignment[],
+  roles: readonly Role[],
+  now?: Date,
+): boolean => hasCompanyPermission(ORGANIZATION_MANAGE_PERMISSION, assignments, roles, now);
 
 /** Czy domenę można zweryfikować (oczekuje na sprawdzenie lub poprzednia próba nie powiodła się). */
 export function canVerifyDomain(domain: Pick<OrganizationDomain, "status">): boolean {
