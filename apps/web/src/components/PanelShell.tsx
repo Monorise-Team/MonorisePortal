@@ -29,6 +29,7 @@ import {
   CalendarDays,
   LogOut,
   Network,
+  ReceiptText,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { BILLING_PATH } from "@/lib/billing";
 import type { ContractEndNotice } from "@/lib/contract-end";
 import {
   SETTINGS_DATA_EXPORT_PATH,
@@ -66,6 +68,15 @@ const SECTIONS: readonly Section[] = [
   { id: "/roles", href: "/roles", label: "Role", icon: <ShieldCheck size={16} />, shortcut: "g r" },
   { id: "/apps", href: "/apps", label: "Aplikacje", icon: <AppWindow size={16} />, shortcut: "g a" },
 ];
+
+const BILLING_SECTION: Section = {
+  id: BILLING_PATH,
+  href: BILLING_PATH,
+  label: "Rozliczenia",
+  icon: <ReceiptText size={16} />,
+  shortcut: "g l",
+  keywords: ["faktura", "faktury", "ksef", "nip", "przelew"],
+};
 
 const AUDIT_SECTION: Section = {
   id: "/audit",
@@ -103,6 +114,8 @@ interface PanelShellProps {
   personName: string | null;
   isOwner: boolean;
   canReadAudit: boolean;
+  /** „Rozliczenia”: Owner i osoby z uprawnieniem do faktur w całej firmie (ADR-0127). */
+  canReadBilling: boolean;
   /** Sekcje całej firmy w Ustawieniach dostępne dla tej osoby. */
   settingsAccess: SettingsAccess;
   /** Aplikacje osoby z `GET /core/v1/me`; `null`, gdy Core nie odpowiedział (wtedy bez przełącznika). */
@@ -136,6 +149,7 @@ function ShellContent({
   personName,
   isOwner,
   canReadAudit,
+  canReadBilling,
   settingsAccess,
   apps,
   appLinks,
@@ -149,7 +163,10 @@ function ShellContent({
   const [helpOpen, setHelpOpen] = useState(false);
   const signOutForm = useRef<HTMLFormElement>(null);
 
-  const visibleSections = useMemo(() => (canReadAudit ? [...SECTIONS, AUDIT_SECTION] : [...SECTIONS]), [canReadAudit]);
+  const visibleSections = useMemo(
+    () => [...SECTIONS, ...(canReadBilling ? [BILLING_SECTION] : []), ...(canReadAudit ? [AUDIT_SECTION] : [])],
+    [canReadAudit, canReadBilling],
+  );
   const settingsSections = useMemo(() => goSettingsSections(settingsAccess), [settingsAccess]);
 
   const isActive = (href: string) => {
@@ -390,7 +407,7 @@ function SidebarHeader({
   isOwner,
   apps,
   appLinks,
-}: Omit<PanelShellProps, "children" | "canReadAudit" | "settingsAccess" | "phoneSignInUrl" | "contractEnd">) {
+}: Pick<PanelShellProps, "organizationName" | "personName" | "isOwner" | "apps" | "appLinks">) {
   const { collapsed } = useSidebar();
   const switcher = apps && (
     <AppSwitcher

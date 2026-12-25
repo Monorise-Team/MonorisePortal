@@ -48,3 +48,12 @@ export const loadOrganizationUsage = cache(async () => {
   const { core } = await requirePageSession();
   return load(() => core.getOrganizationUsage());
 });
+
+/**
+ * Dane do faktury (ADR-0127), raz na wyświetlenie strony. Core odpowiada tylko osobom od rozliczeń, więc ten sam
+ * odczyt decyduje, czy pokazać „Rozliczenia” w menu.
+ */
+export const loadBillingProfile = cache(async () => {
+  const { core } = await requirePageSession();
+  return load(() => core.getBillingProfile());
+});

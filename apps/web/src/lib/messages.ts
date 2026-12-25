@@ -34,6 +34,7 @@ export const OK_MESSAGES: Record<string, string> = {
   "role-archived": "Rola zarchiwizowana.",
   "role-assigned": "Rola przypisana.",
   "role-unassigned": "Rola odebrana.",
+  "billing-profile-saved": "Dane do faktury zapisane.",
   "notification-enabled": "Powiadomienia zostały włączone.",
   "notification-disabled": "Powiadomienia zostały wyłączone.",
 };
