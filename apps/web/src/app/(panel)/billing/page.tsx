@@ -1,11 +1,12 @@
 import type { BillingProfile } from "@monorise-team/sdk";
-import { Banner, Button, Card, CardHeader, CardTitle, EmptyState } from "@monorise-team/ui";
+import { Banner, Button, Card, CardTitle, EmptyState } from "@monorise-team/ui";
 import { ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { BillingProfileForm } from "@/components/BillingProfileForm";
 import { Facts } from "@/components/Facts";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { BILLING_MANAGE_PERMISSION, BILLING_PATH, countryName } from "@/lib/billing";
 import { hasCompanyPermission } from "@/lib/organization";
 import { load, loadBillingProfile, requirePageSession } from "@/server/page";
@@ -101,9 +102,9 @@ async function canManageBilling(accountId: string): Promise<boolean> {
 function ProfileCard({ profile, canManage }: { profile: BillingProfile | null; canManage: boolean }) {
   return (
     <Card className="p-4">
-      <CardHeader>
+      <PanelCardHeader>
         <CardTitle>Dane do faktury</CardTitle>
-      </CardHeader>
+      </PanelCardHeader>
       <div className="flex flex-col gap-4">
         {!profile && (
           <p className="max-w-prose text-sm text-text-secondary">

@@ -1,7 +1,8 @@
-import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { productLabel } from "@/lib/products";
 import { roleArea } from "@/lib/roles";
 import { load, requirePageSession } from "@/server/page";
@@ -28,9 +29,9 @@ export default async function RolesPage({ searchParams }: Props) {
 
       {roles.ok && sorted.length > 0 && (
         <Card id="nowa-rola" className="scroll-mt-4 p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Nowa rola</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <p className="mb-3 text-sm text-text-secondary">
             Nowa rola powstaje jako kopia istniejącej. Potem możesz zmienić jej nazwę i uprawnienia.
           </p>
@@ -55,9 +56,9 @@ export default async function RolesPage({ searchParams }: Props) {
       )}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Role w firmie</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!roles.ok ? (
           <LoadFailed code={roles.code} />
         ) : sorted.length === 0 ? (

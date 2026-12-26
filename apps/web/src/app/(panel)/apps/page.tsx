@@ -1,6 +1,7 @@
-import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, ProductIcon, Select } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, ProductIcon, Select } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { canReceiveAccess, employeeOptionLabel, namesByAccount } from "@/lib/employees";
 import { isProductSlug, productLabel } from "@/lib/products";
 import { load, requirePageSession } from "@/server/page";
@@ -38,9 +39,9 @@ export default async function AppsPage({ searchParams }: Props) {
       <Notice ok={ok} error={error} />
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Aplikacje firmy</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!entitlements.ok ? (
           <LoadFailed code={entitlements.code} />
         ) : entitlements.data.items.length === 0 ? (
@@ -82,9 +83,9 @@ export default async function AppsPage({ searchParams }: Props) {
             const candidates = people.filter((employee) => !withAccess.has(employee.accountId));
             return (
               <Card key={entitlement.id} className="p-4">
-                <CardHeader>
+                <PanelCardHeader>
                   <CardTitle>Dostęp do {productLabel(entitlement.product)}</CardTitle>
-                </CardHeader>
+                </PanelCardHeader>
                 <p className="mb-3 text-sm text-text-secondary">
                   Właściciel firmy ma dostęp do wszystkich aplikacji firmy bez osobnego nadania.
                 </p>

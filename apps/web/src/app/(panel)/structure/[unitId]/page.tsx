@@ -1,6 +1,7 @@
-import { Badge, Button, Card, CardHeader, CardTitle, Select, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, Select, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { UNIT_TYPE_LABELS } from "@/lib/units";
 import { load, requirePageSession } from "@/server/page";
 
@@ -58,9 +59,9 @@ export default async function UnitPage({ params, searchParams }: Props) {
       <Notice ok={ok} error={error} />
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Nazwa</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <form method="post" action={`/api/units/${unit.id}`} className="flex flex-wrap items-end gap-3">
           <TextField name="name" label="Nazwa jednostki" required maxLength={120} defaultValue={unit.name} />
           <Button type="submit" variant="outline">
@@ -70,9 +71,9 @@ export default async function UnitPage({ params, searchParams }: Props) {
       </Card>
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Członkowie</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!members.ok ? (
           <LoadFailed code={members.code} />
         ) : (
@@ -136,9 +137,9 @@ export default async function UnitPage({ params, searchParams }: Props) {
       </Card>
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Archiwizacja</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <p className="mb-3 text-sm text-text-secondary">Zarchiwizowana jednostka znika ze struktury.</p>
         <form method="post" action={`/api/units/${unit.id}/archive`}>
           <Button type="submit" variant="danger">

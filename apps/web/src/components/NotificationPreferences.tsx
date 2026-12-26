@@ -1,6 +1,7 @@
 "use client";
 
-import { Banner, Button, Card, CardHeader, CardTitle, EmptyState, Switch } from "@monorise-team/ui";
+import { Banner, Button, Card, CardTitle, EmptyState, Switch } from "@monorise-team/ui";
+import { PanelCardHeader } from "./PanelCardHeader";
 import { useId, useMemo, useState } from "react";
 import {
   applyNotificationPreferenceUpdate,
@@ -163,7 +164,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
       ) : (
         groups.map((group) => (
           <Card key={group.id} className="p-4">
-            <CardHeader className="flex-wrap px-0">
+            <PanelCardHeader className="flex-wrap">
               <CardTitle>{group.label}</CardTitle>
               {group.phone && (
                 <div className="ml-auto flex shrink-0 text-xs text-text-tertiary" aria-hidden>
@@ -174,7 +175,7 @@ export function NotificationPreferences({ initialPreferences, initialFeedback = 
                   ))}
                 </div>
               )}
-            </CardHeader>
+            </PanelCardHeader>
             {group.phone && (
               <p className="pt-3 text-xs text-text-tertiary">
                 Powiadomienia na telefon działają, gdy włączysz je w aplikacji {group.label} na telefonie.

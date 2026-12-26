@@ -1,7 +1,8 @@
-import { Badge, Button, Card, CardHeader, CardTitle, Select, TextArea, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, Select, TextArea, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { canReceiveAccess, employeeOptionLabel, namesByAccount } from "@/lib/employees";
 import { productLabel } from "@/lib/products";
 import { assignmentResourceUrl, assignmentScopeText, assignmentValidity, roleArea } from "@/lib/roles";
@@ -69,9 +70,9 @@ export default async function RolePage({ params, searchParams }: Props) {
       <Notice ok={ok} error={error} />
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>{editable ? "Nazwa i uprawnienia" : "Uprawnienia"}</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {role.data.isTemplate && (
           <p className="mb-3 text-sm text-text-secondary">
             Gotowej roli nie można zmienić. Utwórz jej kopię na stronie „Role”, jeśli potrzebujesz innych uprawnień.
@@ -120,9 +121,9 @@ export default async function RolePage({ params, searchParams }: Props) {
       </Card>
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Kto ma tę rolę</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!assignments.ok ? (
           <LoadFailed code={assignments.code} />
         ) : (
@@ -198,9 +199,9 @@ export default async function RolePage({ params, searchParams }: Props) {
 
       {editable && (
         <Card className="p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Archiwizacja</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <p className="mb-3 text-sm text-text-secondary">
             Zarchiwizowana rola przestaje dawać uprawnienia, ale zostaje w historii.
           </p>

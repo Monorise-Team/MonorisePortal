@@ -1,5 +1,6 @@
-import { Banner, Card, CardHeader, CardTitle, EmptyState, ProductIcon } from "@monorise-team/ui";
+import { Banner, Card, CardTitle, EmptyState, ProductIcon } from "@monorise-team/ui";
 import { LoadFailed } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { StorageMeter } from "@/components/StorageMeter";
 import { isProductSlug } from "@/lib/products";
 import {
@@ -28,9 +29,9 @@ export default async function StoragePage() {
       )}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Zajęte miejsce</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p className="text-text-secondary">
@@ -48,9 +49,9 @@ export default async function StoragePage() {
       </Card>
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Aplikacje</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {usage.products.length === 0 ? (
           <EmptyState
             title="Brak plików"

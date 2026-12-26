@@ -1,6 +1,7 @@
-import { AdaptiveMonoriseMark, Banner, Button, Card, CardHeader, CardTitle, ProductIcon } from "@monorise-team/ui";
+import { AdaptiveMonoriseMark, Banner, Button, Card, CardTitle, ProductIcon } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import {
   canDownload,
   exportNotice,
@@ -33,9 +34,9 @@ export default async function DataExportPage({
       <Notice ok={ok} error={error} />
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Nowy eksport</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <div className="flex flex-col gap-3 text-sm text-text-secondary">
           <p className="max-w-prose">
             Każda aplikacja przygotuje archiwum ZIP z danymi firmy: tabele CSV do otwarcia w Excelu, te same dane w JSON
@@ -63,9 +64,9 @@ export default async function DataExportPage({
 
       {expired.length > 0 && (
         <Card className="p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Wcześniejsze eksporty</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <ul className="divide-y divide-border-primary text-sm">
             {expired.map((item) => (
               <li key={item.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
@@ -84,11 +85,11 @@ function ActiveExport({ item }: { item: DataExport }) {
   const notice = exportNotice(item);
   return (
     <Card className="p-4">
-      <CardHeader>
+      <PanelCardHeader>
         <CardTitle className="overflow-visible whitespace-normal">
           Eksport z {formatExportTime(item.createdAt)}
         </CardTitle>
-      </CardHeader>
+      </PanelCardHeader>
       <div className="flex flex-col gap-3">
         {notice && (
           <Banner tone={notice.tone} title={notice.title}>

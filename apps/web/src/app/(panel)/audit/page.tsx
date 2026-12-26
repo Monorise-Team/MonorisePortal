@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, CardHeader, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
+import { Badge, Banner, Button, Card, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import {
   AUDIT_ACTION_LABELS,
@@ -12,6 +12,7 @@ import {
   parseAuditFilters,
   type AuditSearchParams,
 } from "@/lib/audit";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { LOAD_MESSAGES, messageFor } from "@/lib/messages";
 import { load, requirePageSession } from "@/server/page";
 
@@ -62,9 +63,9 @@ export default async function AuditPage({ searchParams }: Props) {
       )}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Filtry</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <form key={filterKey} method="get" action="/audit" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Select name="actorAccountId" label="Osoba" defaultValue={filters.actorAccountId ?? ""}>
             <option value="">Wszyscy</option>
@@ -117,9 +118,9 @@ export default async function AuditPage({ searchParams }: Props) {
 
       {audit?.ok && (
         <Card className="p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Zdarzenia</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           {audit.data.items.length === 0 ? (
             <EmptyState
               title="Brak wpisów w dzienniku"
