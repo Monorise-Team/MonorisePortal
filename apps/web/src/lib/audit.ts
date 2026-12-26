@@ -116,6 +116,7 @@ export const AUDIT_RESOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
   billing_profile: "Dane do faktury",
   invoice: "Faktura",
   support_access_grant: "Dostęp serwisowy",
+  support_view: "Widok w trybie wsparcia",
   emergency_access_request: "Prośba o dostęp awaryjny",
 };
 
