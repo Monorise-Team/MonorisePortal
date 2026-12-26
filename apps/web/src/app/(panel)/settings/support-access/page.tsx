@@ -47,6 +47,8 @@ export default async function SupportAccessPage({
     ),
   ]);
 
+  const products = entitlements.ok ? supportableProducts(entitlements.data.items) : [];
+
   return (
     <>
       <Notice ok={ok} error={error} />
@@ -68,6 +70,9 @@ export default async function SupportAccessPage({
           <ul className="list-disc space-y-1 pl-5">
             <li>Zobaczy dane, ale niczego nie zmieni.</li>
             <li>Nie zobaczy danych wrażliwych, na przykład numerów PESEL i wynagrodzeń.</li>
+            {products.includes("avenmail") && (
+              <li>Nie przeczyta wiadomości e-mail. W AvenMail zobaczy tylko ustawienia skrzynek, bez haseł.</li>
+            )}
             <li>Każde wejście zapiszemy w dzienniku firmy.</li>
             <li>Dostęp możesz odwołać w każdej chwili.</li>
           </ul>
@@ -75,11 +80,7 @@ export default async function SupportAccessPage({
             Bez Twojej zgody zespół Monorise wejdzie tylko przy ataku, awarii z utratą danych albo nakazie sądu,
             najwyżej na 24 godziny. Od razu dostaniesz e-mail z powodem.
           </p>
-          {entitlements.ok ? (
-            <GrantForm products={supportableProducts(entitlements.data.items)} />
-          ) : (
-            <LoadFailed code={entitlements.code} />
-          )}
+          {entitlements.ok ? <GrantForm products={products} /> : <LoadFailed code={entitlements.code} />}
         </div>
       </Card>
 
