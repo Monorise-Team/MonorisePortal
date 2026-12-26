@@ -1,8 +1,9 @@
-import { Badge, Button, Card, CardHeader, CardTitle, ProductIcon, Select, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, ProductIcon, Select, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import {
   buildAuditHref,
   formatAuditAction,
@@ -59,9 +60,9 @@ export default async function SupportAccessPage({
       })}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Nowy dostęp</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <div className="flex max-w-prose flex-col gap-4 text-sm text-text-secondary">
           <p>
             Zespół Monorise nie widzi danych Twojej firmy. Gdy potrzebujesz pomocy, możesz mu pokazać wybrane aplikacje
@@ -86,9 +87,9 @@ export default async function SupportAccessPage({
 
       {past.length > 0 && (
         <Card className="p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Wcześniejsze dostępy</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <ul className="divide-y divide-border-primary text-sm">
             {past.map((grant) => (
               <li key={grant.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
@@ -158,7 +159,7 @@ function ActiveGrant({ grant, history }: { grant: SupportAccessGrant; history: r
   const emergency = isEmergencyAccess(grant);
   return (
     <Card className="p-4">
-      <CardHeader>
+      <PanelCardHeader>
         <CardTitle className="overflow-visible whitespace-normal">
           Zespół Monorise widzi: {supportAccessProducts(grant)}
         </CardTitle>
@@ -167,7 +168,7 @@ function ActiveGrant({ grant, history }: { grant: SupportAccessGrant; history: r
             Awaryjny
           </Badge>
         )}
-      </CardHeader>
+      </PanelCardHeader>
       <div className="flex flex-col gap-4 text-sm">
         {emergency && (
           <p className="max-w-prose text-text-secondary">

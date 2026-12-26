@@ -1,7 +1,8 @@
-import { Badge, Banner, Button, Card, CardHeader, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
+import { Badge, Banner, Button, Card, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
 import Link from "next/link";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import {
   CALENDAR_DAY_KIND,
   buildCreateDayOffAction,
@@ -83,9 +84,9 @@ export default async function DaysOffPage({ searchParams }: Props) {
       )}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Kalendarz {selectedYear}</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!calendar.ok ? (
           <LoadFailed code={calendar.code} />
         ) : calendar.data.days.length === 0 ? (
@@ -144,9 +145,9 @@ export default async function DaysOffPage({ searchParams }: Props) {
 
       {canManageOrganization && (
         <Card id="dodaj-dzien-wolny" className="scroll-mt-4 p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Dodaj dzień wolny firmy</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <p className="mb-3 text-sm text-text-secondary">
             Wyznacz dodatkowy dzień wolny dla całej firmy, na przykład w zamian za święto przypadające w sobotę.
           </p>

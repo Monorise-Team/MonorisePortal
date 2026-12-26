@@ -1,10 +1,11 @@
 import { can } from "@monorise-team/permissions";
 import { paginate, type AppAccess, type RoleAssignment } from "@monorise-team/sdk";
-import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, TextField } from "@monorise-team/ui";
 import { EmployeeApps } from "@/components/EmployeeApps";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { InviteForm } from "@/components/InviteForm";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { PersonDataRemoval, PersonDataRemovalStatus } from "@/components/PersonDataRemoval";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
 import { APP_ACCESS_MANAGE_PERMISSION, currentSnapshot, hasValidProductRole, invitationOptions } from "@/lib/access";
@@ -138,9 +139,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
       {/* Bez prawa do zarządzania pracownikami (`core.employees.manage`) Core nie pokaże listy zaproszeń */}
       {canManageEmployees && (
         <Card id="zapros" className="scroll-mt-4 p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Zaproś osobę</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <p className="mb-3 text-sm text-text-secondary">
             Osoba dostanie e-mail z linkiem ważnym 7 dni i ustawi hasło. Adres musi być w zweryfikowanej domenie firmy.
           </p>
@@ -153,9 +154,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
       )}
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Oczekujące zaproszenia</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!invitations.ok ? (
           <LoadFailed code={invitations.code} />
         ) : invitations.data.items.length === 0 ? (
@@ -198,9 +199,9 @@ export default async function EmployeesPage({ searchParams }: Props) {
       </Card>
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Lista pracowników</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {!employees.ok ? (
           <LoadFailed code={employees.code} />
         ) : employees.data.items.length === 0 ? (

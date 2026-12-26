@@ -1,6 +1,7 @@
-import { Badge, Button, Card, CardHeader, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, Select, TextField } from "@monorise-team/ui";
 import { IdempotencyField } from "@/components/IdempotencyField";
 import { LoadFailed, Notice } from "@/components/Notice";
+import { PanelCardHeader } from "@/components/PanelCardHeader";
 import { WorkScheduleEditor } from "@/components/WorkScheduleEditor";
 import { hasActiveAccount } from "@/lib/employees";
 import {
@@ -77,9 +78,9 @@ export default async function CompanyPage({ searchParams }: Props) {
       <Notice ok={ok} error={error} />
 
       <Card className="p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Dane firmy</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {organization.ok && orgStatus ? (
           canManageOrganization ? (
             <div className="flex flex-col gap-4">
@@ -126,9 +127,9 @@ export default async function CompanyPage({ searchParams }: Props) {
       </Card>
 
       <Card id="czas-pracy" className="scroll-mt-4 p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Czas pracy</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         {organization.ok && timeZoneGroups ? (
           canManageOrganization ? (
             <form key={workSettingsKey} method="post" action="/api/organization" className="flex flex-col gap-4">
@@ -185,9 +186,9 @@ export default async function CompanyPage({ searchParams }: Props) {
       </Card>
 
       <Card id="domeny" className="scroll-mt-4 p-4">
-        <CardHeader>
+        <PanelCardHeader>
           <CardTitle>Domeny e-mail</CardTitle>
-        </CardHeader>
+        </PanelCardHeader>
         <p className="mb-3 text-sm text-text-secondary">
           Adresy e-mail pracowników i zaproszeń muszą należeć do zweryfikowanej domeny firmy. Domenę otrzymuje pierwsza
           firma, która potwierdzi ją rekordem DNS TXT.
@@ -338,9 +339,9 @@ export default async function CompanyPage({ searchParams }: Props) {
 
       {organization.ok && (
         <Card id="bezpieczenstwo" className="scroll-mt-4 p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Bezpieczeństwo logowania</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-text-primary">Drugi składnik logowania (MFA) od wszystkich</p>
             {organization.data.mfaRequiredForAll ? (
@@ -373,9 +374,9 @@ export default async function CompanyPage({ searchParams }: Props) {
 
       {isOwner && (
         <Card className="p-4">
-          <CardHeader>
+          <PanelCardHeader>
             <CardTitle>Przekazanie roli właściciela</CardTitle>
-          </CardHeader>
+          </PanelCardHeader>
           <p className="mb-3 text-sm text-text-secondary">
             Właściciel ma wszystkie uprawnienia w firmie. Po przekazaniu tracisz tę rolę, a nowa osoba ją dostaje.
           </p>
